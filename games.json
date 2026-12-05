@@ -49,6 +49,16 @@
       ]
     },
     {
+      "slug": "formation",
+      "title": "Formation",
+      "blurb": "Make words from seven letters. Every word needs the lead letter.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg",
+        "WORDLIST-NOTICE.txt"
+      ]
+    },
+    {
       "slug": "headwind",
       "title": "Headwind",
       "blurb": "Build weather stations to turn storms back from the runway.",
