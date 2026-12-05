@@ -13,6 +13,13 @@
       "blurb": "Slide the ground crew aside and taxi the plane out of the hangar.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "stratus",
+      "title": "Stratus",
+      "blurb": "Stack falling cloud tiles into full layers to clear the sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
