@@ -90,6 +90,13 @@
       "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "skytiles",
+      "title": "Skytiles",
+      "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
