@@ -43,6 +43,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "aloft",
+      "title": "Aloft",
+      "blurb": "Launch balloons, match three, clear the sky before the storm drops.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "headwind",
       "title": "Headwind",
       "blurb": "Build weather stations to turn storms back from the runway.",
