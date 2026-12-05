@@ -23,9 +23,11 @@
 html, body { height: 100%; }
 body {
   margin: 0; color: var(--ink); font: 15px/1.4 var(--font-body);
-  background: linear-gradient(180deg, var(--night) 0%, var(--dusk) 70%, #4a2d6b 100%) fixed var(--night);
+  background: var(--night);
   overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
+/* The backdrop sits on its own fixed layer: a fixed background on the body is repainted on every scroll frame on phones. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--night) 0%, var(--dusk) 70%, #4a2d6b 100%); }
 button { font: 600 14px var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; padding: 0 14px; min-height: 40px; }
 button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

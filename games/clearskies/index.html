@@ -16,13 +16,15 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
-  background: radial-gradient(120% 80% at 50% 0%, var(--bg-2), var(--bg) 70%) fixed, var(--bg);
+  background: var(--bg);
   color: var(--ink); font-family: var(--font);
   -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none; user-select: none;
   display: flex; flex-direction: column;
   padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
 }
+/* The backdrop sits on its own fixed layer: a fixed background on the body is repainted on every scroll frame on phones. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background: radial-gradient(120% 80% at 50% 0%, var(--bg-2), var(--bg) 70%); }
 header { flex: none; display: flex; align-items: center; gap: 8px; padding-bottom: 6px; flex-wrap: wrap; }
 .back, .btn {
   font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-dim); text-decoration: none;
@@ -604,7 +606,7 @@ function resize() {
   cw = Math.min(sw, 1500);
   const ideal = cw * VIEW_H / W;
   ch = Math.round(Math.min(sh, Math.max(ideal, Math.min(cw * 1.15, 480))));
-  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   scale = ch / VIEW_H; camX = camClamp(camX); menuDirty = true;

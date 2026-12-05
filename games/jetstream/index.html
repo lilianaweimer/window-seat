@@ -371,7 +371,7 @@ function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   if (!w || !h) return;
   cell = Math.max(20, Math.floor(Math.min(w / COLS, h / ROWS)));
-  dpr = Math.min(3, window.devicePixelRatio || 1);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.style.width = cell * COLS + 'px'; canvas.style.height = cell * ROWS + 'px';
   canvas.width = Math.round(cell * COLS * dpr); canvas.height = Math.round(cell * ROWS * dpr);
   sprites = {};

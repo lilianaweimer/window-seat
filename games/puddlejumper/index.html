@@ -433,8 +433,55 @@
     ctx.fill();
   }
 
-  function drawTower(t, col) {
-    var top = t.gy - t.gap / 2, bot = t.gy + t.gap / 2, x = t.x, w = TOWER_W;
+  // Cloud shapes are many overlapping circles, which are slow to fill at full
+  // screen size 60 times a second. Each shape is painted once into a small
+  // offscreen canvas and then stamped onto the screen. It is painted again only
+  // when its key changes: a new sky colour, a resize or a new gap.
+  function sprite(slot, key, w, h, paint) {
+    var k = dpr * scale;
+    key += '|' + k;
+    if (slot.key !== key) {
+      slot.key = key;
+      if (!slot.cv) slot.cv = document.createElement('canvas');
+      slot.cv.width = Math.max(1, Math.ceil(w * k)); slot.cv.height = Math.max(1, Math.ceil(h * k));
+      var main = ctx;
+      ctx = slot.cv.getContext('2d');
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      paint();
+      ctx = main;
+    }
+    return slot.cv;
+  }
+  // Stamps land on whole device pixels, so each one is a plain copy with no resampling.
+  function stamp(cv, sx, sy, sw, sh, x, y) {
+    var k = dpr * scale;
+    ctx.drawImage(cv, sx, sy, sw, sh, Math.round(x * k) / k, Math.round(y * k) / k, sw / k, sh / k);
+  }
+  var TOWER_PAD = 14, TOWER_TOP = 40;
+  function stampTower(t, col) {
+    var top = t.gy - t.gap / 2, bot = t.gy + t.gap / 2, k = dpr * scale;
+    var w = TOWER_W + TOWER_PAD * 2, h = H + TOWER_TOP + 10;
+    if (!t.art) t.art = {};
+    var cv = sprite(t.art, rgb(col.cloud) + rgb(col.shade) + '|' + H + '|' + t.gy + '|' + t.gap, w, h, function () {
+      ctx.translate(TOWER_PAD, TOWER_TOP);
+      drawTower(t, 0, col);
+    });
+    // stamp only the two cloud columns, not the empty gap between them
+    var h1 = Math.ceil((top + TOWER_TOP) * k), y2 = Math.floor((bot + TOWER_TOP) * k);
+    stamp(cv, 0, 0, cv.width, h1, t.x - TOWER_PAD, -TOWER_TOP);
+    stamp(cv, 0, y2, cv.width, cv.height - y2, t.x - TOWER_PAD, y2 / k - TOWER_TOP);
+  }
+
+  var deckBack = {}, deckFront = {};
+  function stampBlob(c, x, y, s, fill) {
+    if (!c.art) c.art = {};
+    var w = 106 * s, h = 64 * s;
+    var cv = sprite(c.art, fill + '|' + s, w, h, function () { ctx.fillStyle = fill; blob(23 * s, 39 * s, s); });
+    stamp(cv, 0, 0, cv.width, cv.height, x - 23 * s, y - 39 * s);
+  }
+
+  function drawTower(t, x, col) {
+    var top = t.gy - t.gap / 2, bot = t.gy + t.gap / 2, w = TOWER_W;
     var g = ctx.createLinearGradient(x, 0, x + w, 0);
     g.addColorStop(0, rgb(col.cloud)); g.addColorStop(0.55, rgb(col.cloud)); g.addColorStop(1, rgb(col.shade));
     ctx.fillStyle = g;
@@ -503,14 +550,17 @@
     ctx.restore();
   }
 
+  var skyShown = '';
   function draw() {
     var col = sky();
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
     if (shake > 0) ctx.translate((Math.random() - 0.5) * 14 * shake / 0.35, (Math.random() - 0.5) * 14 * shake / 0.35);
 
-    var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, rgb(col.top)); g.addColorStop(1, rgb(col.bot));
-    ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+    // The sky is a CSS gradient behind the canvas, so the browser paints it once
+    // instead of the game filling the whole screen with a gradient on every frame.
+    var skyCss = 'linear-gradient(' + rgb(col.top) + ',' + rgb(col.bot) + ')';
+    if (skyCss !== skyShown) { skyShown = skyCss; canvas.style.background = skyCss; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore();
 
     if (col.stars > 0.02) {
       ctx.fillStyle = '#fff';
@@ -534,26 +584,33 @@
     for (var k = 0; k < FAR.length; k++) {
       var c = FAR[k], par = c.layer ? 0.22 : 0.1, span = W + 260;
       var x = ((c.x - scroll * par) % span + span) % span - 130;
-      ctx.fillStyle = rgb(col.cloud, c.layer ? 0.5 : 0.3);
-      blob(x, c.y * (H - DECK), c.s * (c.layer ? 1 : 0.7));
+      stampBlob(c, x, c.y * (H - DECK), c.s * (c.layer ? 1 : 0.7), rgb(col.cloud, c.layer ? 0.5 : 0.3));
     }
 
-    for (var j = 0; j < towers.length; j++) drawTower(towers[j], col);
+    for (var j = 0; j < towers.length; j++) stampTower(towers[j], col);
 
     // cloud deck
     var off = scroll % 64;
-    ctx.fillStyle = rgb(col.shade);
-    ctx.beginPath();
-    for (var dx = -64 - off * 0.7 % 64; dx < W + 64; dx += 64) { ctx.moveTo(dx + 40, H - DECK + 14); ctx.arc(dx, H - DECK + 14, 40, 0, 6.3); }
-    ctx.fill();
+    var bumps = Math.ceil(W / 64) + 4, stripW = bumps * 64 + 80;
+    var back = sprite(deckBack, rgb(col.shade) + '|' + bumps, stripW, 80, function () {
+      ctx.fillStyle = rgb(col.shade);
+      ctx.beginPath();
+      for (var i = 0; i < bumps; i++) { ctx.moveTo(80 + i * 64, 40); ctx.arc(40 + i * 64, 40, 40, 0, 6.3); }
+      ctx.fill();
+    });
+    stamp(back, 0, 0, back.width, back.height, -64 - off * 0.7 % 64 - 40, H - DECK + 14 - 40);
+    var front = sprite(deckFront, rgb(col.cloud) + '|' + bumps, stripW, 68, function () {
+      ctx.fillStyle = rgb(col.cloud);
+      ctx.beginPath();
+      for (var i = 0; i < bumps; i++) {
+        ctx.moveTo(68 + i * 64, 34); ctx.arc(34 + i * 64, 34, 34, 0, 6.3);
+        ctx.moveTo(92 + i * 64, 40); ctx.arc(66 + i * 64, 40, 26, 0, 6.3);
+      }
+      ctx.fill();
+    });
+    stamp(front, 0, 0, front.width, front.height, -64 - off - 34, H - DECK + 30 - 34);
     ctx.fillStyle = rgb(col.cloud);
-    ctx.beginPath();
-    for (var ex = -64 - off; ex < W + 64; ex += 64) {
-      ctx.moveTo(ex + 34, H - DECK + 30); ctx.arc(ex, H - DECK + 30, 34, 0, 6.3);
-      ctx.moveTo(ex + 32 + 26, H - DECK + 36); ctx.arc(ex + 32, H - DECK + 36, 26, 0, 6.3);
-    }
-    ctx.rect(-20, H - DECK + 34, W + 40, DECK + 20);
-    ctx.fill();
+    ctx.fillRect(-20, H - DECK + 34, W + 40, DECK + 20);
 
     for (var q = 0; q < puffs.length; q++) {
       var p = puffs[q], a = p.life / p.max;

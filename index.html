@@ -41,9 +41,14 @@
 html { background: var(--night); }
 body {
   margin: 0; min-height: 100vh; min-height: 100dvh;
-  background: linear-gradient(180deg, var(--night) 0%, #141d48 55%, #3a2f63 100%) fixed;
   color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
+}
+/* The sky sits on its own fixed layer. A fixed background on the body itself is repainted on every scroll frame on phones. */
+body::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, var(--night) 0%, #141d48 55%, #3a2f63 100%);
+  transform: translateZ(0);
 }
 .page {
   max-width: 760px; margin: 0 auto;
@@ -58,6 +63,8 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: 28px; letter
   background: color-mix(in srgb, var(--panel) 70%, transparent); border: 1px solid var(--edge); border-radius: 10px;
   color: var(--ink-dim); font-size: 14px;
 }
+/* On a phone the longer messages wrap to two lines. Hold that height from the start so the list below never jumps mid-scroll. */
+@media (max-width: 520px) { .status { min-height: calc(2.8em + 22px); } }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-dim); flex: none; }
 .status[data-state="ready"] .dot { background: var(--ok); }
 .status[data-state="ready"] { color: var(--ink); }
@@ -71,7 +78,8 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: 28px; letter
   background: var(--panel); border: 1px solid var(--edge); border-radius: 14px;
   color: inherit; text-decoration: none; transition: transform 0.12s, border-color 0.12s;
 }
-.tile:hover { border-color: var(--ink-dim); transform: translateY(-2px); }
+/* Hover lift only where there is a real pointer, so tiles don't jump under a scrolling thumb. */
+@media (hover: hover) { .tile:hover { border-color: var(--ink-dim); transform: translateY(-2px); } }
 .tile:active { transform: none; }
 .tile:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
 .tile img, .tile .letter { width: 56px; height: 56px; border-radius: 13px; flex: none; }
@@ -124,7 +132,7 @@ footer { margin-top: 26px; color: var(--ink-dim); font-size: 13px; }
   const grid = document.getElementById('grid');
   const statusBox = document.getElementById('status'), statusText = document.getElementById('status-text');
   const canSave = 'serviceWorker' in navigator && 'caches' in window && location.protocol !== 'file:';
-  let games = [], syncing = false;
+  let games = [], syncing = false, progress = null, progressFrame = 0;
 
   const setStatus = (state, text) => { statusBox.dataset.state = state; statusText.textContent = text; };
   const count = n => n === 1 ? '1 game' : n + ' games';
@@ -136,7 +144,7 @@ footer { margin-top: 26px; color: var(--ink-dim); font-size: 13px; }
     let art;
     if (game.icon) {
       art = document.createElement('img');
-      art.src = `games/${game.slug}/${game.icon}`; art.alt = ''; art.width = art.height = 56;
+      art.src = `games/${game.slug}/${game.icon}`; art.alt = ''; art.width = art.height = 56; art.decoding = 'async';
     } else {
       /* No icon supplied: a lettered tile, tinted by the game's name so each one looks different. */
       let hue = 0;
@@ -208,7 +216,12 @@ footer { margin-top: 26px; color: var(--ink-dim); font-size: 13px; }
       const msg = event.data || {};
       if (msg.type === 'sync-progress') {
         syncing = true;
-        setStatus('saving', `Saving games for offline play. ${msg.done} of ${msg.total} files.`);
+        /* Files finish in bursts. Write the newest count once per frame at most. */
+        progress = msg;
+        if (!progressFrame) progressFrame = requestAnimationFrame(() => {
+          progressFrame = 0;
+          if (syncing) setStatus('saving', `Saving games for offline play. ${progress.done} of ${progress.total} files.`);
+        });
       } else if (msg.type === 'sync-done') {
         syncing = false;
         /* A newer launcher was just saved: show it, once. */

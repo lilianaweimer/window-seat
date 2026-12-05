@@ -21,9 +21,11 @@
 @supports (height: 100dvh) { :root { --t: max(30px, min(60px, calc((100dvh - 372px) / 6), calc((100vw - 60px) / 5))); } }
 html, body { height: 100%; }
 body {
-  margin: 0; background: linear-gradient(180deg, var(--sky-deep) 55%, #1b2a66 100%) fixed var(--sky-deep); color: var(--ink); font: 15px/1.4 var(--font-body);
+  margin: 0; background: var(--sky-deep); color: var(--ink); font: 15px/1.4 var(--font-body);
   overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
+/* The backdrop sits on its own fixed layer: a fixed background on the body is repainted on every scroll frame on phones. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--sky-deep) 55%, #1b2a66 100%); }
 .app {
   min-height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px;
   padding: max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
