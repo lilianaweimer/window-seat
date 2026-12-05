@@ -71,6 +71,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "puddlejumper",
+      "title": "Puddle Jumper",
+      "blurb": "Tap to climb and thread your plane through the cloud towers.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "snake",
       "title": "Contrail",
       "blurb": "Steer a paper plane and don't cross your own growing contrail.",
