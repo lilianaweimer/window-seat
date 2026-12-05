@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1530">
+<title>Landing Lights</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg0:#0a1330;--bg1:#182a57;--ink:#eef2ff;--dim:#93a3cf;--line:#2c3f77;--line5:#6f86c9;
+  --cell:#121e44;--amber:#ffc857;--amber2:#ff9f43;--panel:#14224c;--panel2:#1c2e63;--bad:#ff6b6b;
+  --pc:#ffc857;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+html{background:#182a57}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%,#fff8 50%,transparent 51%),
+    radial-gradient(1px 1px at 78% 9%,#fff9 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 62% 31%,#fff6 50%,transparent 51%),
+    radial-gradient(1px 1px at 31% 44%,#fff7 50%,transparent 51%),
+    radial-gradient(1px 1px at 90% 52%,#fff6 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 8% 71%,#fff5 50%,transparent 51%),
+    radial-gradient(1px 1px at 47% 83%,#fff6 50%,transparent 51%),
+    linear-gradient(180deg,var(--bg0),var(--bg1));
+  background-attachment:fixed;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+  overscroll-behavior:none;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom));min-height:100%}
+header{display:flex;align-items:center;gap:10px;min-height:44px}
+header .back{text-decoration:none;font-weight:600;font-size:14px;color:var(--dim);padding:10px 10px 10px 2px;white-space:nowrap;background:none;border:0}
+header .back:hover{color:var(--ink)}
+header h1{flex:1;margin:0;font-size:17px;letter-spacing:.14em;text-transform:uppercase;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 b{color:var(--amber)}
+header .right{min-width:64px;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim);font-size:14px}
+[hidden]{display:none!important}
+
+/* menu */
+.intro{color:var(--dim);font-size:14px;line-height:1.45;margin:6px 2px 4px;text-align:center}
+.tally{text-align:center;font-size:13px;color:var(--amber);letter-spacing:.08em;text-transform:uppercase;margin:8px 0 2px}
+details.how{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:0 14px;font-size:14px;line-height:1.5;color:#cfd8f5}
+details.how summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--ink)}
+details.how ul{margin:0 0 12px;padding-left:20px}
+h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:20px 2px 8px;display:flex;justify-content:space-between;font-weight:600}
+h2 span{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;min-height:118px}
+.card:hover,.card:focus-visible{background:var(--panel2);border-color:var(--line5);outline:none}
+.card svg,.card .q{width:60px;height:60px;border-radius:6px;background:var(--bg0)}
+.card .q{display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--line5);border:1px dashed var(--line)}
+.card .nm{font-size:12px;line-height:1.2;text-align:center;color:#d5ddf7}
+.card .tm{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.card.wip .q{border-color:var(--amber);color:var(--amber)}
+.card.done{border-color:#3d5296}
+.foot{margin:26px 0 6px;text-align:center}
+.foot button{background:none;border:0;color:var(--dim);font-size:13px;text-decoration:underline;padding:10px}
+
+/* play */
+#play{display:flex;flex-direction:column;align-items:center}
+#boardBox{display:flex;justify-content:center;margin-top:6px;touch-action:none}
+#board{display:grid;touch-action:none;font-variant-numeric:tabular-nums}
+.cc,.rc{display:flex;color:#c9d4f7;font-weight:600;font-size:var(--fs);border-radius:5px;transition:background .12s}
+.cc{flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:3px;line-height:1.22}
+.rc{justify-content:flex-end;align-items:center;padding-right:5px;gap:.42em}
+.cc.hl,.rc.hl{background:#ffffff17}
+.cc.ok,.rc.ok{color:#5d6fa5}
+.cc.z,.rc.z{color:#5d6fa5}
+.cell{background:var(--cell);border-right:1px solid var(--line);border-bottom:1px solid var(--line);position:relative}
+.cell.l{border-left:2px solid var(--line5)}
+.cell.t{border-top:2px solid var(--line5)}
+.cell.r5{border-right:2px solid var(--line5)}
+.cell.b5{border-bottom:2px solid var(--line5)}
+.cell.f{background:radial-gradient(circle at 50% 42%,#fff3c4 0,var(--amber) 38%,var(--amber2) 100%);box-shadow:0 0 8px #ffb84766}
+.cell.x::before,.cell.x::after{content:"";position:absolute;left:50%;top:50%;width:62%;height:2px;margin:-1px 0 0 -31%;background:#7083bd;border-radius:2px;transform:rotate(45deg)}
+.cell.x::after{transform:rotate(-45deg)}
+.cell.bad{outline:2px solid var(--bad);outline-offset:-2px;z-index:1}
+#board.solved .cell{border-color:transparent!important;background:#0c1634;transition:background .5s,border-color .5s}
+#board.solved .cell.f{background:var(--pc);box-shadow:none}
+#board.solved .cell.x::before,#board.solved .cell.x::after{display:none}
+#msg{min-height:22px;margin:10px 0 2px;font-size:14px;color:var(--dim);text-align:center}
+#msg.warn{color:var(--bad)}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:46px;min-width:56px;padding:0 14px;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn:hover{background:var(--panel2)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--amber);color:#201a05;border-color:var(--amber)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:9px;min-height:40px;padding:0 14px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--amber);color:#201a05}
+.seg i{width:14px;height:14px;border-radius:3px;display:inline-block;background:currentColor;position:relative;font-style:normal}
+.seg i.xi{background:none}
+.seg i.xi::before,.seg i.xi::after{content:"";position:absolute;left:0;top:6px;width:14px;height:2.5px;background:currentColor;border-radius:2px;transform:rotate(45deg)}
+.seg i.xi::after{transform:rotate(-45deg)}
+#win{text-align:center;margin-top:12px}
+#win .nm{font-size:22px;font-weight:700;color:var(--pc);letter-spacing:.02em}
+#win .sub{color:var(--dim);font-size:14px;margin:4px 0 12px}
+.hint{color:var(--dim);font-size:12px;text-align:center;margin-top:12px}
+@media (hover:none){.hint{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" id="backLink" href="../../">&larr; Games</a>
+    <button class="back" id="backMenu" hidden>&larr; Puzzles</button>
+    <h1 id="title">Landing <b>Lights</b></h1>
+    <div class="right" id="clock"></div>
+  </header>
+
+  <main id="menu">
+    <p class="intro">Switch on the right runway lights to reveal a hidden picture. Every puzzle has exactly one solution and never needs a guess.</p>
+    <div class="tally" id="tally"></div>
+    <details class="how">
+      <summary>How to play</summary>
+      <ul>
+        <li>The numbers beside each row and above each column tell you how long the runs of lit squares are, in order. <b>3 1</b> means a run of three, a gap of at least one, then a single.</li>
+        <li>Tap or drag to light squares. Switch to <b>Mark</b> to put an &times; on squares you know are dark. With a mouse, right-click marks.</li>
+        <li>Numbers fade when their line adds up. <b>Check</b> shows any squares that are wrong.</li>
+        <li>Your progress on every puzzle is saved on this device.</li>
+      </ul>
+    </details>
+    <div id="lists"></div>
+    <div class="foot"><button id="reset">Reset all progress</button></div>
+  </main>
+
+  <main id="play" hidden>
+    <div id="boardBox"><div id="board"></div></div>
+    <div id="msg"></div>
+    <div id="tools">
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Tool">
+          <button id="mFill" aria-pressed="true"><i></i>Light</button>
+          <button id="mX" aria-pressed="false"><i class="xi"></i>Mark</button>
+        </div>
+        <button class="btn" id="undo" title="Undo (Z)">Undo</button>
+        <button class="btn" id="redo" title="Redo (Y)">Redo</button>
+      </div>
+      <div class="bar">
+        <button class="btn" id="check">Check</button>
+        <button class="btn" id="restart">Clear board</button>
+      </div>
+      <div class="hint">Right-click marks &times; &middot; X switches tool &middot; Z undo &middot; Y redo</div>
+    </div>
+    <div id="win" hidden>
+      <div class="nm" id="winName"></div>
+      <div class="sub" id="winSub"></div>
+      <div class="bar">
+        <button class="btn primary" id="next">Next puzzle</button>
+        <button class="btn" id="again">Play again</button>
+        <button class="btn" id="toMenu">All puzzles</button>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+"use strict";
+/* Puzzles: n = name, c = reveal colour, r = rows ("#" lit, "." dark).
+   Every puzzle was checked to be solvable by line logic alone, so each has one solution. */
+const PUZZLES=[
+{n:"Glider",c:"#ffc857",r:"..#..|.###.|#####|..#..|.###."},
+{n:"Cloud",c:"#dfe9ff",r:".##..|####.|#####|.....|.#.#."},
+{n:"Sunny",c:"#ffc857",r:"#.#.#|.###.|#####|.###.|#.#.#"},
+{n:"Star",c:"#ffe27a",r:"..#..|.###.|#####|.###.|.#.#."},
+{n:"Umbrella",c:"#ff8a7a",r:".###.|#####|..#..|..#..|.##.."},
+{n:"Bolt",c:"#ffe27a",r:"..##.|.##..|####.|..#..|.#..."},
+{n:"Raindrop",c:"#7cc6fe",r:"..#..|..#..|.###.|#####|.###."},
+{n:"Climb",c:"#7cc6fe",r:"..#..|.###.|#.#.#|..#..|..#.."},
+{n:"Balloon",c:"#ff8a7a",r:".###.|#####|#####|.###.|..#.."},
+{n:"Crescent",c:"#f4f1e8",r:".###.|##...|##...|##..#|.###."},
+{n:"Jetliner",c:"#c3a6ff",r:"....##....|....##....|....##....|...####...|.########.|##########|....##....|....##....|...####...|..######.."},
+{n:"Brolly",c:"#f4f1e8",r:"....#.....|..#####...|.#######..|#########.|#########.|....#.....|....#.....|....#.....|....#..#..|....####.."},
+{n:"Liftoff",c:"#ffc857",r:"....##....|...####...|...#..#...|...####...|...####...|..######..|.########.|.##.##.##.|....##....|...#..#..."},
+{n:"Thunderhead",c:"#c3a6ff",r:"...####...|.#######..|##########|##########|.########.|....###...|...###....|..#####...|....##....|...##....."},
+{n:"Tower",c:"#ff8a7a",r:"..######..|.########.|.#.#..#.#.|.########.|..######..|....##....|....##....|....##....|...####...|.########."},
+{n:"Windsock",c:"#8be0b4",r:"##........|#####.....|########..|##########|########..|#####.....|##........|##........|##........|####......"},
+{n:"Carry-on",c:"#c3a6ff",r:"...####...|...#..#...|.########.|##########|##.####.##|##########|##########|##.####.##|##########|.########."},
+{n:"Alpine Dawn",c:"#f4f1e8",r:".......##.|......####|......####|...#...##.|..###.....|..####..#.|.######.##|.#########|##########|##########"},
+{n:"Hot Air Balloon",c:"#ffc857",r:"...####...|..######..|.#.####.#.|.########.|.########.|..######..|...####...|...#..#...|....##....|....##...."},
+{n:"Chopper",c:"#7cc6fe",r:"#########.|....#.....|..####...#|.##..#####|##...###.#|#######...|.#####....|..#..#....|.######...|.........."},
+{n:"Parachute",c:"#ff8a7a",r:"..######..|.########.|##########|#.#.##.#.#|.#..##..#.|..#.##.#..|...####...|....##....|....##....|...#..#..."},
+{n:"Midday",c:"#ffc857",r:"##..##..##|##......##|...####...|..######..|#.######.#|#.######.#|..######..|...####...|##......##|##..##..##"},
+{n:"North Star",c:"#ffe27a",r:"....##....|....##....|...####...|##########|.########.|..######..|..######..|.###..###.|.##....##.|##......##"},
+{n:"Visitor",c:"#8be0b4",r:"..........|...####...|..#....#..|..#....#..|.########.|##########|#.##..##.#|.########.|..#....#..|.#......#."},
+{n:"Night Sky",c:"#f4f1e8",r:"..####....|.###......|###.....#.|###....###|###.....#.|###.......|####....#.|.####..##.|..######..|...####..."},
+{n:"Paper Plane",c:"#7cc6fe",r:".........#|.......###|.....####.|...######.|.#######..|###.####..|...#.###..|....####..|....#.#...|....#....."},
+{n:"Shower",c:"#7cc6fe",r:"...###....|..#####...|.#######..|##########|##########|.########.|.#..#..#..|.#..#..#..|...#..#...|.#..#..#.."},
+{n:"Night Owl",c:"#d9b38c",r:".##.........##.|.####.....####.|.#############.|.##...###...##.|.#..#..#..#..#.|.#.###.#.###.#.|.#..#..#..#..#.|.##...###...##.|.######.######.|..###########..|..##.#.#.#.##..|..###.#.#.###..|...#########...|....##...##....|...###...###..."},
+{n:"Cruising Altitude",c:"#c3a6ff",r:".......#.......|......###......|......###......|......###......|.....#####.....|...#########...|.#############.|###############|##....###....##|......###......|......###......|.....#####.....|...#########...|...###.#.###...|.......#......."},
+{n:"Festival Morning",c:"#f4f1e8",r:".....#####.....|...#########...|..##.##.##.##..|.###.##.##.###.|.###.##.##.###.|.###.##.##.###.|.###.##.##.###.|..##.##.##.##..|..###########..|...#########...|....#.....#....|.....#...#.....|.....#####.....|.....#####.....|.....#####....."},
+{n:"Cleared to Land",c:"#ffc857",r:".......#.......|.......#.......|....#######....|..###########..|..#.#.#.#.#.#..|..###########..|...#########...|.....#####.....|.....#####.....|.....##.##.....|.....#####.....|.....##.##.....|.....#####.....|....#######....|.#############."},
+{n:"Golden Hour",c:"#ffb067",r:"....####.......|...######......|..########.#.#.|..########..#..|..########.....|...######......|....####..#....|.........###...|...#....#####..|..###..###.###.|.#####.##...###|###.######...##|##...##########|###############|###############"},
+{n:"Window View",c:"#9fd4ff",r:"...#########...|.#############.|.##.........##.|##.......##..##|##......####.##|##.......##..##|##...........##|##...###.....##|##..#####.##.##|##.#########.##|##.#########.##|##...........##|.##.........##.|.#############.|...#########..."},
+{n:"Storm Front",c:"#c3a6ff",r:"....######.....|..##########...|.############..|###############|###############|.#############.|.....####......|....####.......|...#######.....|.....####......|....###........|...###.........|...##..........|..##...........|..#............"},
+{n:"Special Delivery",c:"#c3a6ff",r:"......###......|....#######....|..###########..|.#############.|###############|##.....#.....##|.##....#....##.|..##...#...##..|...##..#..##...|....##.#.##....|.....#####.....|.....#####.....|.....#.#.#.....|.....#####.....|.....#####....."},
+{n:"In-flight Audio",c:"#f4f1e8",r:"....#######....|..###########..|.####.....####.|.##.........##.|.##.........##.|##...........##|##...........##|####.......####|#####.....#####|#####.....#####|#####.....#####|#####.....#####|#####.....#####|####.......####|.##.........##."},
+{n:"Moonshot",c:"#ffc857",r:".......#.......|......###......|.....#####.....|.....#####.....|....###.###....|....##...##....|....###.###....|....#######....|....#######....|...#########...|..###########..|.####.###.####.|.##...###...##.|.....#.#.#.....|......#.#......"},
+{n:"Whirlybird",c:"#7cc6fe",r:"..###########..|........#......|.......###.....|#....#######...|##..###...###..|######.....###.|##..###....###.|#....##########|......########.|.......######..|........#..#...|........#..#...|.....#########.|..###......##..|.#####....####."}
+];
+const GROUPS=[[5,"Short hops"],[10,"Regional"],[15,"Long haul"]];
+const KEY="nonogram.save";
+const $=id=>document.getElementById(id);
+
+PUZZLES.forEach(p=>{
+  p.rows=p.r.split("|");p.size=p.rows.length;
+  p.id=p.n.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+  p.sol=[];p.rows.forEach(r=>{for(const ch of r)p.sol.push(ch==="#"?1:0)});
+});
+function runs(a){const r=[];let k=0;for(const v of a){if(v===1)k++;else if(k){r.push(k);k=0}}if(k)r.push(k);return r}
+function line(arr,n,i,isRow){const o=[];for(let j=0;j<n;j++)o.push(isRow?arr[i*n+j]:arr[j*n+i]);return o}
+
+let save={done:{},prog:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.done&&s.prog)save=s}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+function fmt(t){t=Math.floor(t);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
+
+/* ---------- menu ---------- */
+function thumb(p){
+  const n=p.size;let s='<svg viewBox="0 0 '+n+' '+n+'" aria-hidden="true">';
+  p.rows.forEach((row,y)=>{let x=0;while(x<n){if(row[x]==="#"){let e=x;while(e<n&&row[e]==="#")e++;s+='<rect x="'+x+'" y="'+y+'" width="'+(e-x)+'" height="1.03" fill="'+p.c+'"/>';x=e}else x++}});
+  return s+"</svg>";
+}
+function showMenu(){
+  dropStroke();stopClock();cur=null;
+  $("play").hidden=true;$("menu").hidden=false;
+  $("backLink").hidden=false;$("backMenu").hidden=true;
+  $("title").innerHTML="Landing <b>Lights</b>";$("clock").textContent="";
+  let html="",total=0;
+  for(const [size,label] of GROUPS){
+    const list=PUZZLES.filter(p=>p.size===size);if(!list.length)continue;
+    const d=list.filter(p=>save.done[p.id]!=null).length;total+=d;
+    html+="<h2>"+label+" &middot; "+size+"&times;"+size+"<span>"+d+" / "+list.length+"</span></h2><div class='cards'>";
+    list.forEach((p,k)=>{
+      const i=PUZZLES.indexOf(p),done=save.done[p.id]!=null,wip=!!save.prog[p.id];
+      html+="<button class='card"+(done?" done":wip?" wip":"")+"' data-i='"+i+"'>"+
+        (done?thumb(p):"<div class='q'>"+(wip?"&hellip;":"?")+"</div>")+
+        "<div class='nm'>"+(done?p.n:"Flight "+(k+1))+"</div>"+
+        "<div class='tm'>"+(done?fmt(save.done[p.id]):wip?"in progress":"&nbsp;")+"</div></button>";
+    });
+    html+="</div>";
+  }
+  $("lists").innerHTML=html;
+  $("tally").textContent=total+" of "+PUZZLES.length+" pictures revealed";
+  window.scrollTo(0,0);
+}
+$("lists").addEventListener("click",e=>{const b=e.target.closest(".card");if(b)openPuzzle(+b.dataset.i)});
+let resetArmed=0;
+$("reset").addEventListener("click",()=>{
+  if(Date.now()-resetArmed<4000){save={done:{},prog:{}};persist();$("reset").textContent="Reset all progress";resetArmed=0;showMenu()}
+  else{resetArmed=Date.now();$("reset").textContent="Tap again to erase everything";setTimeout(()=>{$("reset").textContent="Reset all progress"},4000)}
+});
+
+/* ---------- play ---------- */
+let cur=null,mode=1,timer=0,cellEls=[],rcEls=[],ccEls=[],hl=[-1,-1];
+function openPuzzle(i,fresh){
+  dropStroke();
+  const p=PUZZLES[i],n=p.size;
+  const cells=new Uint8Array(n*n);let t=0;
+  const pr=save.prog[p.id];
+  if(pr&&!fresh&&pr.c.length===n*n){for(let k=0;k<n*n;k++)cells[k]=+pr.c[k]||0;t=pr.t||0}
+  cur={i,p,n,cells,t,undo:[],redo:[],solved:false,
+    rowClues:p.rows.map((_,y)=>runs(line(p.sol,n,y,true))),
+    colClues:p.rows.map((_,x)=>runs(line(p.sol,n,x,false)))};
+  $("menu").hidden=true;$("play").hidden=false;$("win").hidden=true;$("tools").hidden=false;
+  $("backLink").hidden=true;$("backMenu").hidden=false;
+  const g=GROUPS.find(g=>g[0]===n),num=PUZZLES.filter(q=>q.size===n).indexOf(p)+1;
+  $("title").textContent=g[1]+" "+num;
+  document.documentElement.style.setProperty("--pc",p.c);
+  say("");build();refreshAll();updateButtons();
+  $("clock").textContent=fmt(cur.t);startClock();
+  window.scrollTo(0,0);
+  // a puzzle whose saved state is already complete (should not happen) still resolves
+  checkWin(true);
+}
+function clueUnits(cl){return cl.reduce((s,k)=>s+(k>9?1.0:0.62),0)+Math.max(0,cl.length-1)*0.24}
+function build(){
+  const {n,rowClues,colClues}=cur,b=$("board");
+  const rwU=Math.max(...rowClues.map(clueUnits))+0.5,chU=Math.max(...colClues.map(c=>c.length))*0.72+0.3;
+  const availW=Math.min(window.innerWidth,720)-24;
+  const availH=window.innerHeight-56-190;
+  let cs=Math.floor(Math.min(availW/(n+rwU),availH/(n+chU),48));
+  cs=Math.max(cs,Math.floor(Math.min(availW/(n+rwU),30)),12);
+  cur.cs=cs;
+  b.style.setProperty("--fs",Math.max(9,Math.round(cs*0.56))+"px");
+  b.style.gridTemplateColumns=Math.ceil(rwU*cs)+"px repeat("+n+","+cs+"px)";
+  b.style.gridTemplateRows=Math.ceil(chU*cs)+"px repeat("+n+","+cs+"px)";
+  b.className="";b.textContent="";cellEls=[];rcEls=[];ccEls=[];
+  b.appendChild(document.createElement("div"));
+  for(let x=0;x<n;x++){const d=document.createElement("div");d.className="cc";
+    const cl=colClues[x];d.innerHTML=(cl.length?cl:[0]).map(k=>"<span>"+k+"</span>").join("");ccEls.push(d);b.appendChild(d)}
+  for(let y=0;y<n;y++){
+    const d=document.createElement("div");d.className="rc";const cl=rowClues[y];
+    d.innerHTML=(cl.length?cl:[0]).map(k=>"<span>"+k+"</span>").join("");rcEls.push(d);b.appendChild(d);
+    for(let x=0;x<n;x++){const c=document.createElement("div");
+      c.className="cell"+(x===0?" l":"")+(y===0?" t":"")+((x+1)%5===0||x===n-1?" r5":"")+((y+1)%5===0||y===n-1?" b5":"");
+      cellEls.push(c);b.appendChild(c)}
+  }
+}
+function paint(k){const v=cur.cells[k],el=cellEls[k];el.classList.toggle("f",v===1);el.classList.toggle("x",v===2);el.classList.remove("bad")}
+function lineOK(i,isRow){
+  const got=runs(line(cur.cells,cur.n,i,isRow)),want=isRow?cur.rowClues[i]:cur.colClues[i];
+  return got.length===want.length&&got.every((v,j)=>v===want[j]);
+}
+function refreshClue(i,isRow){(isRow?rcEls:ccEls)[i].classList.toggle("ok",lineOK(i,isRow))}
+function refreshAll(){for(let k=0;k<cur.cells.length;k++)paint(k);for(let i=0;i<cur.n;i++){refreshClue(i,true);refreshClue(i,false)}}
+function setCell(k,v){cur.cells[k]=v;paint(k);const n=cur.n;refreshClue(Math.floor(k/n),true);refreshClue(k%n,false)}
+function say(t,warn){const m=$("msg");m.textContent=t;m.classList.toggle("warn",!!warn)}
+function updateButtons(){$("undo").disabled=!cur.undo.length;$("redo").disabled=!cur.redo.length}
+function store(){
+  if(!cur||cur.solved)return;
+  if(cur.cells.some(v=>v))save.prog[cur.p.id]={c:Array.from(cur.cells).join(""),t:Math.floor(cur.t)};
+  else delete save.prog[cur.p.id];
+  persist();
+}
+function checkWin(quiet){
+  for(let i=0;i<cur.n;i++)if(!lineOK(i,true)||!lineOK(i,false))return false;
+  cur.solved=true;stopClock();
+  const id=cur.p.id,t=Math.floor(cur.t),best=save.done[id];
+  const first=best==null;
+  if(first||t<best)save.done[id]=t;
+  delete save.prog[id];persist();
+  $("board").classList.add("solved");setHL(-1,-1);
+  $("tools").hidden=true;$("win").hidden=false;say("");
+  $("title").textContent=cur.p.n;$("clock").textContent=fmt(t);
+  $("winName").textContent=cur.p.n;
+  $("winSub").textContent="Cleared for landing in "+fmt(t)+(!first&&t<best?" · new best time":!first?" · best "+fmt(best):"");
+  $("next").hidden=nextIndex()<0;
+  return true;
+}
+function nextIndex(){
+  for(let k=1;k<=PUZZLES.length;k++){const j=(cur.i+k)%PUZZLES.length;if(save.done[PUZZLES[j].id]==null)return j}
+  return -1;
+}
+
+/* clock */
+function startClock(){stopClock();timer=setInterval(()=>{if(cur&&!cur.solved&&!document.hidden){cur.t++;$("clock").textContent=fmt(cur.t);if(cur.t%15===0)store()}},1000)}
+function stopClock(){clearInterval(timer);timer=0}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)store()});
+window.addEventListener("pagehide",store);
+
+/* drawing */
+let stroke=null;
+/* Ends a stroke that is still in progress when the board is left or rebuilt (Escape mid-drag, for example),
+   keeping what it drew as one undo step, so a stale stroke can never block later input. */
+function dropStroke(){
+  if(!stroke)return;
+  const s=stroke;stroke=null;
+  try{$("board").releasePointerCapture(s.id)}catch(_){}
+  if(cur&&s.ch.length){cur.undo.push(s.ch);cur.redo.length=0}
+  hl=[-1,-1];
+}
+function cellAt(e,clamp){
+  const r=cellEls[0].getBoundingClientRect(),n=cur.n,last=cellEls[n*n-1].getBoundingClientRect();
+  const w=(last.right-r.left)/n,h=(last.bottom-r.top)/n;
+  let x=Math.floor((e.clientX-r.left)/w),y=Math.floor((e.clientY-r.top)/h);
+  if(clamp){x=Math.max(0,Math.min(n-1,x));y=Math.max(0,Math.min(n-1,y))}
+  else if(x<0||y<0||x>=n||y>=n)return null;
+  return [x,y];
+}
+function setHL(x,y){
+  if(hl[0]===x&&hl[1]===y)return;
+  if(hl[0]>=0&&ccEls[hl[0]])ccEls[hl[0]].classList.remove("hl");
+  if(hl[1]>=0&&rcEls[hl[1]])rcEls[hl[1]].classList.remove("hl");
+  hl=[x,y];
+  if(x>=0)ccEls[x].classList.add("hl");
+  if(y>=0)rcEls[y].classList.add("hl");
+}
+function applyStroke(x,y){
+  const k=y*cur.n+x,v=cur.cells[k],s=stroke;let nv=v;
+  if(s.action===0){if(v===s.tool)nv=0}else if(v===0)nv=s.action;
+  if(nv!==v){s.ch.push([k,v,nv]);setCell(k,nv)}
+}
+const board=$("board");
+board.addEventListener("contextmenu",e=>e.preventDefault());
+board.addEventListener("pointerdown",e=>{
+  if(!cur||cur.solved||stroke)return;
+  if(e.pointerType==="mouse"&&e.button!==0&&e.button!==2)return;
+  const c=cellAt(e);if(!c)return;
+  e.preventDefault();
+  try{board.setPointerCapture(e.pointerId)}catch(_){}
+  const tool=(e.button===2)?2:mode;
+  const v=cur.cells[c[1]*cur.n+c[0]];
+  stroke={id:e.pointerId,tool,action:v===tool?0:tool,sx:c[0],sy:c[1],lx:c[0],ly:c[1],axis:null,ch:[]};
+  say("");
+  // tapping a square holding the other mark replaces it
+  if(v!==0&&v!==tool){stroke.ch.push([c[1]*cur.n+c[0],v,tool]);setCell(c[1]*cur.n+c[0],tool)}
+  else applyStroke(c[0],c[1]);
+  setHL(c[0],c[1]);
+});
+board.addEventListener("pointermove",e=>{
+  if(!cur||cur.solved)return;
+  if(!stroke){if(e.pointerType==="mouse"){const c=cellAt(e);c?setHL(c[0],c[1]):setHL(-1,-1)}return}
+  if(e.pointerId!==stroke.id)return;
+  let [x,y]=cellAt(e,true);const s=stroke;
+  if(!s.axis){if(x===s.sx&&y===s.sy)return;s.axis=Math.abs(x-s.sx)>=Math.abs(y-s.sy)?"r":"c"}
+  if(s.axis==="r")y=s.sy;else x=s.sx;
+  if(x===s.lx&&y===s.ly)return;
+  // cover every square between the last one and this one, so fast drags leave no gaps
+  const dx=Math.sign(x-s.lx),dy=Math.sign(y-s.ly);let cx=s.lx,cy=s.ly;
+  while(cx!==x||cy!==y){cx+=dx;cy+=dy;applyStroke(cx,cy)}
+  s.lx=x;s.ly=y;setHL(x,y);
+});
+function endStroke(e){
+  if(!stroke||e.pointerId!==stroke.id||!cur)return;
+  const s=stroke;stroke=null;
+  if(e.pointerType!=="mouse")setHL(-1,-1);
+  if(s.ch.length){cur.undo.push(s.ch);cur.redo.length=0;updateButtons();if(!checkWin())store()}
+}
+board.addEventListener("pointerup",endStroke);
+board.addEventListener("pointercancel",endStroke);
+board.addEventListener("pointerleave",e=>{if(!stroke&&e.pointerType==="mouse")setHL(-1,-1)});
+
+function setMode(m){mode=m;$("mFill").setAttribute("aria-pressed",m===1);$("mX").setAttribute("aria-pressed",m===2)}
+$("mFill").onclick=()=>setMode(1);$("mX").onclick=()=>setMode(2);
+function undo(){if(!cur||cur.solved||stroke||!cur.undo.length)return;const ch=cur.undo.pop();for(let j=ch.length-1;j>=0;j--)setCell(ch[j][0],ch[j][1]);cur.redo.push(ch);updateButtons();say("");store()}
+function redo(){if(!cur||cur.solved||stroke||!cur.redo.length)return;const ch=cur.redo.pop();for(const c of ch)setCell(c[0],c[2]);cur.undo.push(ch);updateButtons();say("");if(!checkWin())store()}
+$("undo").onclick=undo;$("redo").onclick=redo;
+$("check").onclick=()=>{
+  let bad=0;cur.cells.forEach((v,k)=>{const wrong=(v===1&&!cur.p.sol[k])||(v===2&&cur.p.sol[k]);cellEls[k].classList.toggle("bad",wrong);if(wrong)bad++});
+  if(bad)say(bad+(bad===1?" square is":" squares are")+" wrong (outlined in red).",true);
+  else say(cur.cells.some(v=>v)?"No mistakes so far.":"Nothing to check yet.");
+};
+$("restart").onclick=()=>{
+  const ch=[];cur.cells.forEach((v,k)=>{if(v)ch.push([k,v,0])});if(!ch.length)return;
+  ch.forEach(c=>setCell(c[0],0));cur.undo.push(ch);cur.redo.length=0;updateButtons();say("Board cleared. Undo brings it back.");store();
+};
+$("backMenu").onclick=()=>{store();showMenu()};
+$("toMenu").onclick=showMenu;
+$("again").onclick=()=>openPuzzle(cur.i,true);
+$("next").onclick=()=>{const j=nextIndex();j<0?showMenu():openPuzzle(j)};
+document.addEventListener("keydown",e=>{
+  if(!cur||e.altKey)return;const k=e.key.toLowerCase();
+  if(k==="z"){e.preventDefault();e.shiftKey?redo():undo()}
+  else if(k==="y"){e.preventDefault();redo()}
+  else if(e.ctrlKey||e.metaKey)return;
+  else if(k==="x")setMode(mode===1?2:1);
+  else if(k==="escape"){store();showMenu()}
+});
+let rz=0;
+window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(cur&&!stroke){const solved=cur.solved;build();refreshAll();if(solved)$("board").classList.add("solved")}},120)});
+
+showMenu();
+</script>
+</body>
+</html>

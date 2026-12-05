@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Red Eye: Klondike, FreeCell and Spider solitaire in one offline page.">
+<title>Red Eye Solitaire</title>
+<meta name="theme-color" content="#0d2b30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Red Eye">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d2b30'/%3E%3Crect x='17' y='10' width='30' height='44' rx='5' fill='%23fbf6e9'/%3E%3Crect x='24' y='24' width='16' height='16' rx='8' fill='none' stroke='%23d9622b' stroke-width='3.5'/%3E%3C/svg%3E">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root {
+  color-scheme: dark;
+  --felt-deep: #0a2227;
+  --felt: #0f3238;
+  --felt-lift: #18474d;
+  --line: rgba(206, 236, 226, .16);
+  --ink: #eaf4ef;
+  --ink-dim: #93b5ae;
+  --amber: #f3b65c;
+  --amber-ink: #2a1c05;
+  --card: #fbf6e9;
+  --card-edge: #d9d0b8;
+  --suit-red: #c5362b;
+  --suit-black: #1b2530;
+  --back-a: #d9622b;
+  --back-b: #c4531f;
+  --font: ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-face: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--felt-deep);
+  color: var(--ink);
+  font: 500 14px/1.3 var(--font);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template: "top" auto "board" 1fr "actions" auto / 1fr;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--felt-lift) 0%, var(--felt) 45%, var(--felt-deep) 100%);
+}
+
+/* Top bar */
+.top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px 6px; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+.back-link { color: var(--ink-dim); text-decoration: none; font-size: 13px; padding: 6px 8px 6px 2px; white-space: nowrap; }
+.back-link:hover { color: var(--ink); }
+.brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.brand h1 svg { width: 18px; height: 18px; flex: none; }
+.hud { display: flex; gap: 12px; font-variant-numeric: tabular-nums; color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
+.hud b { color: var(--ink); font-weight: 600; }
+.seg { display: flex; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 7px 14px; color: var(--ink-dim); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); }
+.modes { flex: 1 1 260px; max-width: 420px; }
+
+/* Board */
+.board { grid-area: board; position: relative; overflow: hidden; touch-action: none; min-height: 0; }
+.rings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .5; }
+.slot {
+  position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch);
+  border-radius: calc(var(--cw) * .09);
+  border: 1.5px solid var(--line);
+  background: rgba(0, 0, 0, .14);
+  display: grid; place-items: center;
+  color: rgba(206, 236, 226, .28);
+  font: 700 calc(var(--cw) * .42)/1 var(--font-face);
+}
+.slot svg { width: 46%; height: 46%; }
+.slot.hint { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber); }
+
+.card {
+  position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch);
+  transition: transform .24s cubic-bezier(.2, .8, .3, 1);
+  will-change: transform;
+  perspective: 600px;
+}
+.card.notrans { transition: none; }
+.card .inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .28s ease; }
+.card.down .inner { transform: rotateY(180deg); }
+.card .face, .card .back {
+  position: absolute; inset: 0; border-radius: calc(var(--cw) * .09);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  overflow: hidden;
+}
+.card .face { background: var(--card); border: 1px solid var(--card-edge); color: var(--suit-black); }
+.card.red .face { color: var(--suit-red); }
+.card .back {
+  transform: rotateY(180deg);
+  border: calc(var(--cw) * .05) solid var(--card);
+  background:
+    radial-gradient(ellipse 34% 24% at 50% 50%, var(--card) 0 28%, transparent 30%),
+    repeating-radial-gradient(ellipse 70% 50% at 50% 50%, var(--back-a) 0 9%, var(--back-b) 9% 18%);
+  outline: 1px solid var(--card-edge); outline-offset: -1px;
+}
+.card .rank {
+  position: absolute; left: calc(var(--cw) * .08); top: calc(var(--cw) * .035);
+  font: 700 calc(var(--cw) * .36)/1 var(--font); letter-spacing: -.07em;
+}
+.card .mini { position: absolute; right: calc(var(--cw) * .07); top: calc(var(--cw) * .06); width: calc(var(--cw) * .27); height: calc(var(--cw) * .27); }
+.card .pip { position: absolute; left: 50%; top: 62%; width: calc(var(--cw) * .56); height: calc(var(--cw) * .56); transform: translate(-50%, -50%); }
+.card.ace .pip { width: calc(var(--cw) * .7); height: calc(var(--cw) * .7); }
+.card .court {
+  position: absolute; left: 13%; right: 13%; top: calc(var(--cw) * .47); bottom: 9%;
+  border: 1px solid currentColor; border-radius: calc(var(--cw) * .06);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  display: grid; place-items: center;
+  font: 700 calc(var(--cw) * .56)/1 var(--font-face);
+}
+.card.drag { transition: none; }
+.card.drag .face { box-shadow: 0 10px 22px rgba(0, 0, 0, .45); }
+.card.hint .face { box-shadow: 0 0 0 3px var(--amber), 0 0 14px 2px var(--amber); }
+.card.shake .inner { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-7%); } 50% { transform: translateX(7%); } 75% { transform: translateX(-4%); } }
+.card svg { fill: currentColor; }
+
+/* Actions */
+.actions { grid-area: actions; display: flex; justify-content: center; gap: 8px; padding: 6px 12px 10px; }
+.btn {
+  flex: 1 1 0; max-width: 150px; min-height: 44px;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(0, 0, 0, .26); font-weight: 600;
+}
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn:active { background: rgba(0, 0, 0, .42); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--amber); color: var(--amber-ink); border-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.toast {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  background: rgba(4, 18, 21, .92); border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 16px; font-size: 13px; max-width: 92%; text-align: center; z-index: 9000;
+  opacity: 0; transition: opacity .2s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* Sheet */
+.scrim { position: fixed; inset: 0; z-index: 10000; background: rgba(3, 14, 16, .62); display: grid; place-items: center; padding: 16px; }
+.sheet {
+  width: min(400px, 100%); max-height: 100%; overflow: auto;
+  background: var(--felt); border: 1px solid var(--line); border-radius: 18px;
+  padding: 20px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+}
+.sheet h2 { margin: 0; font-size: 20px; letter-spacing: .02em; }
+.sheet p { margin: 0; color: var(--ink-dim); font-size: 13.5px; line-height: 1.45; }
+.sheet .result { color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+.sheet .row { display: flex; gap: 8px; }
+.sheet .btn { max-width: none; }
+.sheet .quiet { border: 0; background: none; color: var(--ink-dim); padding: 8px; font-weight: 600; }
+
+/* Short landscape screens: controls move to the right edge so the board keeps its height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app { grid-template: "top actions" auto "board actions" 1fr / 1fr auto; }
+  .top { padding: 5px 10px 3px; flex-wrap: nowrap; }
+  .brand h1 span { display: none; }
+  .seg button { padding: 5px 12px; }
+  .actions { flex-direction: column; justify-content: center; padding: 6px 8px 6px 2px; }
+  .btn { flex: 0 0 auto; width: 52px; min-height: 48px; flex-direction: column; gap: 2px; font-size: 10.5px; }
+}
+@media (max-width: 380px) {
+  .brand h1 span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .card .inner { transition-duration: .01s; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="suit-0" viewBox="0 0 100 100"><path d="M50 5C62 26 93 42 93 63c0 12-9 20-20 20-8 0-14-4-18-10 1 9 4 17 12 22H33c8-5 11-13 12-22-4 6-10 10-18 10C16 83 7 75 7 63 7 42 38 26 50 5Z"/></symbol>
+    <symbol id="suit-1" viewBox="0 0 100 100"><path d="M50 90C20 64 7 48 7 31 7 17 18 8 30 8c9 0 16 5 20 13 4-8 11-13 20-13 12 0 23 9 23 23 0 17-13 33-43 59Z"/></symbol>
+    <symbol id="suit-2" viewBox="0 0 100 100"><path d="M50 4C59 22 72 38 87 50 72 62 59 78 50 96 41 78 28 62 13 50 28 38 41 22 50 4Z"/></symbol>
+    <symbol id="suit-3" viewBox="0 0 100 100"><g><circle cx="50" cy="27" r="20"/><circle cx="27" cy="59" r="20"/><circle cx="73" cy="59" r="20"/><circle cx="50" cy="52" r="12"/><path d="M46 58c0 16-3 29-13 37h34c-10-8-13-21-13-37Z"/></g></symbol>
+    <symbol id="ico-redo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <a class="back-link" href="../../" aria-label="Back to all games">&#8249; Games</a>
+      <h1>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f3b65c" d="M20.500 15.200A9 9 0 0 1 8.800 3.500 9 9 0 1 0 20.500 15.200Z"/><circle cx="17.500" cy="6.500" r="1.600" fill="#e2553f"/></svg>
+        <span>Red Eye</span>
+      </h1>
+    </div>
+    <div class="hud" aria-live="off"><span>Time <b id="hudTime">0:00</b></span><span>Moves <b id="hudMoves">0</b></span></div>
+    <div class="seg modes" id="modes" role="group" aria-label="Game">
+      <button data-mode="klondike">Klondike</button>
+      <button data-mode="freecell">FreeCell</button>
+      <button data-mode="spider">Spider</button>
+    </div>
+  </header>
+
+  <main class="board" id="board">
+    <svg class="rings" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="rgba(206,236,226,.07)" stroke-width="1.2">
+        <rect x="90" y="150" width="220" height="100" rx="50"/>
+        <rect x="50" y="110" width="300" height="180" rx="90"/>
+        <rect x="10" y="70" width="380" height="260" rx="130"/>
+        <rect x="-30" y="30" width="460" height="340" rx="170"/>
+      </g>
+    </svg>
+    <div id="table"></div>
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+
+  <nav class="actions">
+    <button class="btn" id="btnNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>New</button>
+    <button class="btn" id="btnHint"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.200-1 2H9.500c0-.8-.4-1.500-1-2Z"/></svg>Hint</button>
+    <button class="btn" id="btnUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.600-5.900M4 4v5h5"/></svg>Undo</button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle"></h2>
+    <p class="result" id="sheetResult" hidden></p>
+    <p id="sheetRules"></p>
+    <div class="seg" id="variants" role="group" aria-label="Difficulty"></div>
+    <p id="sheetStats"></p>
+    <div class="row">
+      <button class="btn" id="btnRestart">Restart deal</button>
+      <button class="btn primary" id="btnDeal">New deal</button>
+    </div>
+    <button class="quiet" id="btnClose">Keep playing</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const KEY = 'solitaire.v1.';
+const $ = id => document.getElementById(id);
+const board = $('board'), table = $('table'), toastEl = $('toast');
+
+const isRed = c => c.s === 1 || c.s === 2;
+const top = p => p.cards[p.cards.length - 1];
+const pilesOf = kind => S.piles.filter(p => p.kind === kind);
+const altDown = (parent, c) => isRed(parent) !== isRed(c) && parent.r === c.r + 1;
+
+function store(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* private mode or full */ } }
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pile(kind, i, col, row, extra) { return Object.assign({ kind, i, col, row, cards: [], z: 0 }, extra); }
+function deck52() { return Array.from({ length: 52 }, (_, id) => ({ id, s: Math.floor(id / 13), r: id % 13 + 1, up: false })); }
+function foundationOK(cs, to) {
+  const c = cs[0], t = top(to);
+  return cs.length === 1 && (t ? t.s === c.s && c.r === t.r + 1 : c.r === 1);
+}
+
+/* ---------- Game rules ---------- */
+
+const GAMES = {
+  klondike: {
+    name: 'Klondike', cols: 7, defaults: { draw: 1 },
+    variant: { key: 'draw', choices: [[1, 'Draw 1'], [3, 'Draw 3']] },
+    rules: 'Build the four foundations up from Ace to King by suit. On the table, stack cards downward in alternating colours. Only a King can start an empty column. Tap the deck to draw.',
+    makeCards: deck52,
+    makePiles() {
+      const ps = [pile('stock', 0, 0, 0), pile('waste', 0, 1, 0)];
+      for (let i = 0; i < 4; i++) ps.push(pile('found', i, 3 + i, 0, { label: 'A' }));
+      for (let i = 0; i < 7; i++) ps.push(pile('tab', i, i, 1, { label: 'K' }));
+      return ps;
+    },
+    deal(cards) {
+      const tabs = pilesOf('tab');
+      for (let i = 0; i < 7; i++) for (let j = i; j < 7; j++) tabs[j].cards.push(cards.pop());
+      tabs.forEach(t => top(t).up = true);
+      pilesOf('stock')[0].cards = cards;
+    },
+    canPick(p, i) {
+      const c = p.cards[i];
+      if (!c || !c.up) return false;
+      if (p.kind === 'tab') return true;
+      return (p.kind === 'waste' || p.kind === 'found') && i === p.cards.length - 1;
+    },
+    stackOK: altDown,
+    canDrop(cs, from, to) {
+      const c = cs[0], t = top(to);
+      if (to.kind === 'found') return foundationOK(cs, to);
+      if (to.kind === 'tab') return t ? t.up && altDown(t, c) : c.r === 13;
+      return false;
+    },
+    stockAvailable() { return pilesOf('stock')[0].cards.length + pilesOf('waste')[0].cards.length > 0; },
+    stock() {
+      const st = pilesOf('stock')[0], w = pilesOf('waste')[0];
+      if (!st.cards.length && !w.cards.length) return;
+      act(() => {
+        if (st.cards.length) {
+          for (let k = 0; k < S.opts.draw && st.cards.length; k++) { const c = st.cards.pop(); c.up = true; w.cards.push(c); }
+        } else {
+          while (w.cards.length) { const c = w.cards.pop(); c.up = false; st.cards.push(c); }
+        }
+      });
+    },
+    after() { pilesOf('tab').forEach(t => { const c = top(t); if (c) c.up = true; }); },
+    won() { return pilesOf('found').every(f => f.cards.length === 13); },
+    autoReady() {
+      return !pilesOf('stock')[0].cards.length && !pilesOf('waste')[0].cards.length &&
+        pilesOf('tab').every(t => t.cards.every(c => c.up));
+    }
+  },
+
+  freecell: {
+    name: 'FreeCell', cols: 8, defaults: {},
+    rules: 'Every card starts face up. Build the foundations up from Ace to King by suit. Stack the table downward in alternating colours, and park single cards in the four free cells. The more cells and empty columns you keep open, the longer the run you can move at once.',
+    makeCards: deck52,
+    makePiles() {
+      const ps = [];
+      for (let i = 0; i < 4; i++) ps.push(pile('cell', i, i, 0));
+      for (let i = 0; i < 4; i++) ps.push(pile('found', i, 4 + i, 0, { label: 'A' }));
+      for (let i = 0; i < 8; i++) ps.push(pile('tab', i, i, 1));
+      return ps;
+    },
+    deal(cards) {
+      const tabs = pilesOf('tab');
+      cards.forEach((c, i) => { c.up = true; tabs[i % 8].cards.push(c); });
+    },
+    canPick(p, i) {
+      const c = p.cards[i];
+      if (!c) return false;
+      if (p.kind === 'cell') return true;
+      if (p.kind !== 'tab') return false;
+      for (let k = i; k < p.cards.length - 1; k++) if (!altDown(p.cards[k], p.cards[k + 1])) return false;
+      return true;
+    },
+    stackOK: altDown,
+    canDrop(cs, from, to) {
+      const c = cs[0], t = top(to);
+      if (to.kind === 'cell') return cs.length === 1 && !t;
+      if (to.kind === 'found') return foundationOK(cs, to);
+      if (to.kind !== 'tab') return false;
+      if (t && !altDown(t, c)) return false;
+      const cells = pilesOf('cell').filter(p => !p.cards.length).length;
+      const empties = pilesOf('tab').filter(p => !p.cards.length && p !== to && p !== from).length;
+      return cs.length <= (cells + 1) * Math.pow(2, empties);
+    },
+    after() {},
+    won() { return pilesOf('found').every(f => f.cards.length === 13); },
+    autoReady() {
+      return pilesOf('tab').every(t => t.cards.every((c, i) => i === 0 || t.cards[i - 1].r > c.r));
+    }
+  },
+
+  spider: {
+    name: 'Spider', cols: 10, defaults: { suits: 1 },
+    variant: { key: 'suits', choices: [[1, '1 suit'], [2, '2 suits'], [4, '4 suits']] },
+    rules: 'Stack cards downward on the table in any suit, but only a run in a single suit moves together. Finish a full run from King down to Ace in one suit and it leaves the table. Clear all eight runs to win. Tap the deck to deal a new row once every column has a card.',
+    makeCards(o) {
+      return Array.from({ length: 104 }, (_, id) => {
+        const k = Math.floor(id / 13);
+        return { id, s: o.suits === 1 ? 0 : o.suits === 2 ? k % 2 : k % 4, r: id % 13 + 1, up: false };
+      });
+    },
+    makePiles() {
+      const ps = [pile('stock', 0, 9, 0)];
+      for (let i = 0; i < 8; i++) ps.push(pile('found', i, i * 0.42, 0, { z: i * 20, drop: false }));
+      for (let i = 0; i < 10; i++) ps.push(pile('tab', i, i, 1));
+      return ps;
+    },
+    deal(cards) {
+      const tabs = pilesOf('tab');
+      for (let n = 0; n < 54; n++) tabs[n % 10].cards.push(cards.pop());
+      tabs.forEach(t => top(t).up = true);
+      pilesOf('stock')[0].cards = cards;
+    },
+    canPick(p, i) {
+      const c = p.cards[i];
+      if (!c || !c.up || p.kind !== 'tab') return false;
+      for (let k = i; k < p.cards.length - 1; k++) {
+        const a = p.cards[k], b = p.cards[k + 1];
+        if (a.s !== b.s || a.r !== b.r + 1) return false;
+      }
+      return true;
+    },
+    stackOK: (parent, c) => parent.r === c.r + 1,
+    quality: (parent, c) => parent.s === c.s ? 2 : 1,
+    canDrop(cs, from, to) {
+      if (to.kind !== 'tab') return false;
+      const t = top(to);
+      return !t || (t.up && t.r === cs[0].r + 1);
+    },
+    stockAvailable() { return pilesOf('stock')[0].cards.length > 0 && pilesOf('tab').every(t => t.cards.length); },
+    stock() {
+      const st = pilesOf('stock')[0], tabs = pilesOf('tab');
+      if (!st.cards.length) return;
+      if (tabs.some(t => !t.cards.length)) { toast('Fill every empty column before dealing a new row.'); return; }
+      act(() => tabs.forEach(t => { const c = st.cards.pop(); c.up = true; t.cards.push(c); }));
+    },
+    after() {
+      for (const t of pilesOf('tab')) {
+        const n = t.cards.length;
+        if (n >= 13) {
+          const run = t.cards.slice(n - 13);
+          if (run[0].r === 13 && run.every((c, i) => c.up && c.s === run[0].s && c.r === 13 - i)) {
+            const f = pilesOf('found').find(p => !p.cards.length);
+            t.cards.length = n - 13;
+            f.cards = run;
+          }
+        }
+        const c = top(t);
+        if (c) c.up = true;
+      }
+    },
+    won() { return pilesOf('found').every(f => f.cards.length === 13); }
+  }
+};
+
+/* ---------- State ---------- */
+
+let G, S, M = {}, busy = false, drag = null, sheetWon = false, pendingOpts = null;
+const prefs = load('prefs', { mode: 'klondike', opts: {} });
+const stats = load('stats', {});
+function statFor(mode) { return stats[mode] || (stats[mode] = { played: 0, won: 0, best: 0 }); }
+
+function snap() {
+  return S.moves + '#' + S.piles.map(p => p.cards.map(c => c.id.toString(36).padStart(2, '0') + (c.up ? 'u' : 'd')).join('')).join('|');
+}
+function restore(str) {
+  const [mv, body] = str.split('#');
+  const parts = body.split('|');
+  if (parts.length !== S.piles.length) throw new Error('bad save');
+  let count = 0;
+  S.piles.forEach((p, i) => {
+    p.cards = [];
+    for (let k = 0; k < parts[i].length; k += 3) {
+      const c = S.cards[parseInt(parts[i].slice(k, k + 2), 36)];
+      if (!c) throw new Error('bad save');
+      c.up = parts[i][k + 2] === 'u';
+      p.cards.push(c);
+      count++;
+    }
+  });
+  if (count !== S.cards.length) throw new Error('bad save');
+  S.moves = +mv || 0;
+}
+function save() {
+  store('save.' + S.mode, {
+    opts: S.opts, cur: snap(), initial: S.initial, undo: S.undo.slice(-300),
+    elapsed: S.elapsed, started: S.started, won: S.won
+  });
+}
+
+function setup(mode, opts) {
+  G = GAMES[mode];
+  busy = false; drag = null;
+  S = { mode, opts, piles: [], cards: [], moves: 0, elapsed: 0, undo: [], initial: '', started: false, won: false };
+  S.cards = G.makeCards(opts);
+  S.piles = G.makePiles();
+  buildDom();
+}
+
+function newGame(mode, opts) {
+  setup(mode, opts);
+  G.deal(shuffle(S.cards.slice()));
+  S.initial = snap();
+  prefs.mode = mode; prefs.opts[mode] = opts; store('prefs', prefs);
+  save();
+  render(true);
+}
+
+function openMode(mode) {
+  const opts = Object.assign({}, GAMES[mode].defaults, prefs.opts[mode]);
+  const saved = load('save.' + mode, null);
+  if (saved && saved.cur) {
+    try {
+      setup(mode, Object.assign({}, GAMES[mode].defaults, saved.opts));
+      restore(saved.cur);
+      S.initial = saved.initial; S.undo = saved.undo || [];
+      S.elapsed = saved.elapsed || 0; S.started = !!saved.started; S.won = !!saved.won;
+      prefs.mode = mode; store('prefs', prefs);
+      render(false);
+      if (S.won) openSheet(true); else maybeAuto();
+      return;
+    } catch (e) { /* fall through to a fresh deal */ }
+  }
+  newGame(mode, opts);
+}
+
+/* ---------- DOM ---------- */
+
+function suitSvg(s, cls) { return `<svg class="${cls}" viewBox="0 0 100 100"><use href="#suit-${s}"/></svg>`; }
+
+function buildDom() {
+  table.textContent = '';
+  S.piles.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'slot';
+    el.dataset.p = i;
+    if (p.kind === 'stock') el.innerHTML = '<svg viewBox="0 0 24 24"><use href="#ico-redo"/></svg>';
+    else if (p.label) el.textContent = p.label;
+    if (p.kind === 'found' && p.drop === false) el.hidden = p.i > 0;
+    p.el = el;
+    table.appendChild(el);
+  });
+  for (const c of S.cards) {
+    const el = document.createElement('div');
+    el.className = 'card ' + (isRed(c) ? 'red' : 'black') + (c.r === 1 ? ' ace' : '');
+    const centre = c.r > 10 ? `<div class="court">${RANKS[c.r]}</div>` : suitSvg(c.s, 'pip');
+    el.innerHTML = `<div class="inner"><div class="face"><span class="rank">${RANKS[c.r]}</span>${suitSvg(c.s, 'mini')}${centre}</div><div class="back"></div></div>`;
+    el._card = c;
+    c.el = el; c.x = c.y = null;
+    table.appendChild(el);
+  }
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
+}
+
+function place(c, x, y) { c.el.style.transform = `translate3d(${x}px,${y}px,0)`; }
+
+function layout() {
+  const W = board.clientWidth, H = board.clientHeight, n = G.cols;
+  if (!W || !H) return;
+  const gap = Math.max(3, Math.min(12, W * 0.012));
+  let cw = Math.min((W - gap * (n + 1)) / n, 116, (H * 0.2) / 1.4);
+  cw = Math.max(20, Math.floor(cw * 2) / 2);
+  const ch = Math.round(cw * 1.4), step = cw + gap;
+  const ox = (W - (n * cw + (n - 1) * gap)) / 2;
+  const topY = gap, tabY = topY + ch + Math.max(gap * 1.5, 8);
+  M = { cw, ch, gap, W, H };
+  board.style.setProperty('--cw', cw + 'px');
+  board.style.setProperty('--ch', ch + 'px');
+
+  for (const p of S.piles) {
+    p.x = ox + p.col * step; p.y = p.row ? tabY : topY;
+    p.el.style.transform = `translate3d(${p.x}px,${p.y}px,0)`;
+    const len = p.cards.length;
+    let dOff = 0, uOff = 0;
+    if (p.kind === 'tab') {
+      dOff = Math.max(5, ch * 0.13); uOff = ch * 0.3;
+      const downs = p.cards.filter(c => !c.up).length, ups = Math.max(0, len - downs - 1);
+      const avail = H - p.y - ch - gap, need = (downs ? downs * dOff : 0) + ups * uOff;
+      if (need > avail && need > 0) {
+        // Squeeze face-down cards first, then face-up ones as far as needed so the last card stays on the board.
+        const f = Math.max(0, avail) / need;
+        dOff = Math.max(Math.min(3, dOff * f), dOff * Math.max(f, 0.6));
+        if (downs * dOff > avail * 0.5) dOff = (avail * 0.5) / downs;
+        uOff = ups ? Math.min(ch * 0.3, Math.max(0, avail - downs * dOff) / ups) : uOff;
+      }
+    }
+    let y = p.y;
+    p.cards.forEach((c, i) => {
+      let x = p.x;
+      if (p.kind === 'waste') x += Math.max(0, i - Math.max(0, len - 3)) * cw * 0.32;
+      if (p.kind === 'stock' && S.mode === 'spider') x -= Math.floor(i / 10) * cw * 0.2;
+      const moved = c.x !== x || c.y !== y;
+      c.pile = p; c.x = x; c.y = y;
+      c.el.classList.toggle('down', !c.up);
+      const z = p.z + i;
+      clearTimeout(c.zt);
+      if (moved && c.el.style.zIndex !== '') {
+        c.el.style.zIndex = 3000 + z;
+        c.zt = setTimeout(() => { c.el.style.zIndex = z; }, 260);
+      } else c.el.style.zIndex = z;
+      place(c, x, y);
+      if (p.kind === 'tab') y += c.up ? uOff : dOff;
+    });
+  }
+}
+
+function render(dealAnim) {
+  if (dealAnim && board.clientWidth) {
+    layout();
+    const origin = pilesOf('stock')[0] || { x: M.W / 2 - M.cw / 2, y: -M.ch * 1.2 };
+    const finals = S.cards.map(c => [c.x, c.y]);
+    S.cards.forEach(c => { c.el.classList.add('notrans'); place(c, origin.x, origin.y); });
+    void board.offsetWidth;
+    const tabs = pilesOf('tab');
+    S.cards.forEach((c, k) => {
+      c.el.classList.remove('notrans');
+      if (c.pile.kind === 'tab') {
+        const order = c.pile.cards.indexOf(c) * tabs.length + c.pile.i;
+        c.el.style.transitionDelay = Math.min(900, order * 9) + 'ms';
+      }
+      place(c, finals[k][0], finals[k][1]);
+    });
+    setTimeout(() => S.cards.forEach(c => { c.el.style.transitionDelay = ''; }), 1300);
+  } else {
+    S.cards.forEach(c => c.el.classList.add('notrans'));
+    layout();
+    void board.offsetWidth;
+    S.cards.forEach(c => c.el.classList.remove('notrans'));
+  }
+  hud();
+}
+
+function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function hud() {
+  $('hudTime').textContent = fmt(S.elapsed);
+  $('hudMoves').textContent = S.moves;
+  $('btnUndo').disabled = !S.undo.length || S.won;
+  $('btnHint').disabled = S.won;
+}
+
+let toastTimer;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+}
+function shake(cards) {
+  cards.forEach(c => {
+    c.el.classList.remove('shake'); void c.el.offsetWidth; c.el.classList.add('shake');
+    setTimeout(() => c.el.classList.remove('shake'), 320);
+  });
+}
+
+/* ---------- Moves ---------- */
+
+function act(fn) {
+  S.undo.push(snap());
+  if (S.undo.length > 600) S.undo.shift();
+  fn();
+  S.moves++;
+  if (!S.started) { S.started = true; statFor(S.mode).played++; store('stats', stats); }
+  commit();
+}
+function commit() {
+  G.after();
+  layout(); hud();
+  if (G.won()) win(); else { save(); maybeAuto(); }
+}
+function move(from, idx, to) {
+  act(() => { to.cards.push(...from.cards.splice(idx)); });
+}
+function undo() {
+  if (busy || drag || S.won || !S.undo.length) return;
+  restore(S.undo.pop());
+  layout(); hud(); save();
+}
+
+// Score every legal destination for the run starting at from.cards[idx]. strict leaves out moves that go nowhere.
+function bestTarget(from, idx, strict) {
+  const cs = from.cards.slice(idx), lead = cs[0], below = from.cards[idx - 1];
+  const q = G.quality || (() => 1);
+  let best = null, bestScore = 0;
+  for (const to of S.piles) {
+    if (to === from || to.drop === false || !G.canDrop(cs, from, to)) continue;
+    const t = top(to);
+    let score;
+    if (to.kind === 'found') score = 100;
+    else if (to.kind === 'cell') { if (from.kind === 'cell') continue; score = strict ? 2 : 12; }
+    else if (!t) {
+      if (from.kind === 'tab' && idx === 0) continue;
+      score = strict ? 5 : 20;
+    } else {
+      score = 50 + q(t, lead) * 10;
+      const lateral = from.kind === 'tab' && below && below.up && G.stackOK(below, lead) && q(t, lead) <= q(below, lead);
+      if (lateral) { if (strict) continue; score = 14; }
+      if (from.kind === 'found') { if (strict) continue; score = 8; }
+    }
+    if (strict && from.kind === 'tab') {
+      if (below && !below.up) score += 15;
+      if (idx === 0 && t) score += 8;
+    }
+    if (score > bestScore) { bestScore = score; best = to; }
+  }
+  return best && { to: best, score: bestScore };
+}
+
+function tap(p, idx) {
+  if (p.kind === 'stock') { if (G.stock) G.stock(); return; }
+  const c = p.cards[idx];
+  if (!c || !c.up) return;
+  if (!G.canPick(p, idx)) { shake([c]); return; }
+  const t = bestTarget(p, idx, false);
+  if (t) move(p, idx, t.to); else shake(p.cards.slice(idx));
+}
+
+function hint() {
+  if (busy || drag || S.won) return;
+  let best = null;
+  for (const p of S.piles) {
+    if (p.kind === 'found' || p.kind === 'stock') continue;
+    const start = p.kind === 'tab' ? 0 : p.cards.length - 1;
+    for (let i = Math.max(0, start); i < p.cards.length; i++) {
+      if (!G.canPick(p, i)) continue;
+      const t = bestTarget(p, i, true);
+      if (t && (!best || t.score > best.score)) best = { from: p, idx: i, to: t.to, score: t.score };
+    }
+  }
+  const glow = els => {
+    els.forEach(el => el.classList.add('hint'));
+    setTimeout(() => els.forEach(el => el.classList.remove('hint')), 1300);
+  };
+  const stockReady = G.stockAvailable && G.stockAvailable();
+  if (best && (best.score > 5 || !stockReady)) {
+    const els = best.from.cards.slice(best.idx).map(c => c.el);
+    els.push(top(best.to) ? top(best.to).el : best.to.el);
+    glow(els);
+  } else if (stockReady) {
+    const st = pilesOf('stock')[0];
+    glow([top(st) ? top(st).el : st.el]);
+  } else toast('No moves found. Try Undo, or start a new deal.');
+}
+
+function maybeAuto() {
+  if (!G.autoReady || busy || S.won || !G.autoReady()) return;
+  const mine = S;
+  busy = true;
+  S.undo.push(snap());
+  const step = () => {
+    if (S !== mine) return;
+    for (const p of S.piles) {
+      if (p.kind === 'found' || !p.cards.length) continue;
+      const c = top(p), to = pilesOf('found').find(f => foundationOK([c], f));
+      if (!to) continue;
+      to.cards.push(p.cards.pop());
+      S.moves++;
+      layout(); hud();
+      if (G.won()) { busy = false; win(); } else setTimeout(step, 85);
+      return;
+    }
+    busy = false; save();
+  };
+  setTimeout(step, 300);
+}
+
+function win() {
+  S.won = true;
+  const st = statFor(S.mode);
+  st.won++;
+  if (!st.best || S.elapsed < st.best) st.best = S.elapsed;
+  store('stats', stats);
+  save(); hud();
+  const mine = S;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && S.cards[0].el.animate) {
+    S.cards.forEach((c, i) => {
+      const dx = (Math.random() - 0.5) * M.W * 0.9, rot = (Math.random() - 0.5) * 540;
+      c.el.animate([
+        { transform: `translate3d(${c.x}px,${c.y}px,0) rotate(0deg)` },
+        { transform: `translate3d(${c.x + dx * 0.4}px,${c.y - M.ch * 0.8}px,0) rotate(${rot * 0.3}deg)`, offset: 0.25, easing: 'ease-in' },
+        { transform: `translate3d(${c.x + dx}px,${M.H + M.ch * 1.5}px,0) rotate(${rot}deg)` }
+      ], { duration: 1500, delay: (i % 26) * 45 + 250, fill: 'forwards', easing: 'ease-out' });
+    });
+  }
+  setTimeout(() => { if (S === mine) openSheet(true); }, 1500);
+}
+
+/* ---------- Pointer input ---------- */
+
+board.addEventListener('pointerdown', e => {
+  if (drag || busy || S.won || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const el = e.target.closest('.card, .slot');
+  if (!el) return;
+  let p, idx;
+  if (el._card) { p = el._card.pile; idx = p.cards.indexOf(el._card); }
+  else { p = S.piles[+el.dataset.p]; idx = -1; }
+  const pick = idx >= 0 && p.kind !== 'stock' && G.canPick(p, idx);
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p, idx, pick, moved: false, cards: pick ? p.cards.slice(idx) : [] };
+  try { board.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+  e.preventDefault();
+});
+
+board.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.moved) {
+    if (!drag.pick || Math.hypot(dx, dy) < 7) return;
+    drag.moved = true;
+    drag.cards.forEach((c, i) => { clearTimeout(c.zt); c.el.classList.add('drag'); c.el.style.zIndex = 5000 + i; });
+  }
+  drag.cards.forEach(c => place(c, c.x + dx, c.y + dy));
+});
+
+function endDrag(e, cancelled) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  drag = null;
+  if (!d.moved) { if (!cancelled) tap(d.p, d.idx); return; }
+  d.cards.forEach(c => c.el.classList.remove('drag'));
+  let target = null;
+  if (!cancelled) {
+    const lead = d.cards[0];
+    const ax = lead.x + e.clientX - d.x0, ay = lead.y + e.clientY - d.y0;
+    let bestArea = 0;
+    for (const to of S.piles) {
+      if (to === d.p || to.drop === false) continue;
+      const last = top(to);
+      const y1 = to.kind === 'tab' ? M.H : to.y + M.ch;
+      const y0 = to.kind === 'tab' && last ? Math.min(to.y, last.y) : to.y;
+      const ox = Math.min(ax + M.cw, to.x + M.cw) - Math.max(ax, to.x);
+      const oy = Math.min(ay + M.ch, y1) - Math.max(ay, y0);
+      if (ox <= 0 || oy <= 0 || ox * oy <= bestArea) continue;
+      if (!G.canDrop(d.cards, d.p, to)) continue;
+      bestArea = ox * oy; target = to;
+    }
+  }
+  // Force a re-place even when the model position has not changed.
+  d.cards.forEach(c => { c.x = null; });
+  if (target) move(d.p, d.idx, target); else layout();
+}
+board.addEventListener('pointerup', e => endDrag(e, false));
+board.addEventListener('pointercancel', e => endDrag(e, true));
+board.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- Sheet, buttons, clock ---------- */
+
+function openSheet(won) {
+  sheetWon = won;
+  pendingOpts = Object.assign({}, S.opts);
+  $('sheetTitle').textContent = won ? 'Cleared to land!' : G.name;
+  $('sheetResult').hidden = !won;
+  $('sheetResult').textContent = won ? `${G.name} solved in ${fmt(S.elapsed)} with ${S.moves} moves.` : '';
+  $('sheetRules').hidden = won;
+  $('sheetRules').textContent = G.rules;
+  const v = $('variants');
+  v.hidden = !G.variant;
+  v.textContent = '';
+  if (G.variant) {
+    for (const [val, label] of G.variant.choices) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.setAttribute('aria-pressed', String(pendingOpts[G.variant.key] === val));
+      b.onclick = () => {
+        pendingOpts[G.variant.key] = val;
+        [...v.children].forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      };
+      v.appendChild(b);
+    }
+  }
+  const st = statFor(S.mode);
+  $('sheetStats').textContent = `Played ${st.played} · Won ${st.won}` + (st.best ? ` · Best time ${fmt(st.best)}` : '');
+  $('btnClose').textContent = won ? 'Close' : 'Keep playing';
+  $('scrim').hidden = false;
+  $('btnDeal').focus();
+}
+function closeSheet() { $('scrim').hidden = true; }
+
+$('btnNew').onclick = () => openSheet(false);
+$('btnClose').onclick = closeSheet;
+$('scrim').addEventListener('pointerdown', e => { if (e.target === $('scrim')) closeSheet(); });
+$('btnDeal').onclick = () => { closeSheet(); newGame(S.mode, pendingOpts); };
+$('btnRestart').onclick = () => {
+  closeSheet();
+  const initial = S.initial, mode = S.mode, opts = S.opts;
+  setup(mode, opts);
+  restore(initial);
+  S.initial = initial;
+  save();
+  render(true);
+};
+$('btnUndo').onclick = undo;
+$('btnHint').onclick = hint;
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.mode === S.mode) return;
+  closeSheet();
+  save();
+  openMode(b.dataset.mode);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeSheet(); return; }
+  if (!$('scrim').hidden) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' || k === 'u') { e.preventDefault(); undo(); }
+  else if (k === 'h') hint();
+  else if (k === 'n') openSheet(false);
+});
+
+let lastTick = Date.now(), sinceSave = 0;
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(now - lastTick, 1500);
+  lastTick = now;
+  if (!S || !S.started || S.won || document.hidden) return;
+  S.elapsed += dt;
+  $('hudTime').textContent = fmt(S.elapsed);
+  if ((sinceSave += dt) > 10000) { sinceSave = 0; if (!busy) save(); }
+}, 500);
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && !busy) save(); });
+
+let resizeRaf = 0;
+function onResize() { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(() => { if (!drag) render(false); }); }
+addEventListener('resize', onResize);
+addEventListener('orientationchange', onResize);
+
+openMode(GAMES[prefs.mode] ? prefs.mode : 'klondike');
+
+// Handle for automated checks.
+window.__redEye = { state: () => S, game: () => G, bestTarget, restore, snap, commit, layout };
+})();
+</script>
+</body>
+</html>

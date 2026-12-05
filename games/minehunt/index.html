@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b2a">
+<title>Stormchart</title>
+<meta name="description" content="Stormchart: chart a safe route across the radar without flying into a hidden storm cell. A mine hunt puzzle that works offline.">
+<style>
+:root {
+  --bg: #0d1b2a;
+  --bg-2: #13263a;
+  --panel: #1a3149;
+  --line: #2b4a68;
+  --tile: #2a4d6e;
+  --tile-hi: #3a6690;
+  --tile-lo: #1c3650;
+  --open: #10202f;
+  --ink: #eaf3fb;
+  --ink-dim: #93adc4;
+  --amber: #ffb454;
+  --mint: #6fe3c1;
+  --danger: #ff5d6c;
+  --cell: 32px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: radial-gradient(120% 80% at 50% 0%, var(--bg-2), var(--bg) 70%) fixed, var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+.app { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.back {
+  color: var(--ink-dim); text-decoration: none; font-size: 14px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--panel); white-space: nowrap;
+}
+.back:hover, .back:focus-visible { color: var(--ink); }
+h1 { margin: 0; font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 800; }
+h1 span { color: var(--amber); }
+.levels { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.levels button {
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-dim); background: none; border: 0;
+  padding: 9px 12px; min-height: 40px; cursor: pointer;
+}
+.levels button + button { border-left: 1px solid var(--line); }
+.levels button[aria-pressed="true"] { background: var(--amber); color: #1b1300; }
+.bar { width: 100%; display: flex; align-items: stretch; justify-content: center; gap: 8px; }
+.gauge {
+  flex: 1 1 0; max-width: 130px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 4px 10px; display: flex; flex-direction: column; justify-content: center; line-height: 1.15;
+}
+.gauge small { color: var(--ink-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.gauge b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 44px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.btn svg { width: 20px; height: 20px; }
+.btn[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #1b1300; --flag: #1b1300; }
+.btn.primary { background: var(--mint); border-color: var(--mint); color: #05241b; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.status { min-height: 22px; margin: 0; font-size: 14px; color: var(--ink-dim); text-align: center; }
+.status.win { color: var(--mint); font-weight: 700; }
+.status.lose { color: var(--danger); font-weight: 700; }
+.wrap { max-width: 100%; overflow: auto; border-radius: 10px; }
+.board {
+  display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); grid-auto-rows: var(--cell);
+  background: var(--tile-lo); border: 2px solid var(--line); border-radius: 10px; overflow: hidden;
+  width: max-content;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+}
+.cell {
+  font: inherit; font-weight: 800; font-size: calc(var(--cell) * 0.56); line-height: 1;
+  color: var(--ink); padding: 0; margin: 0; border-radius: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--tile);
+  border: 1px solid var(--tile-lo);
+  border-top-color: var(--tile-hi); border-left-color: var(--tile-hi);
+  -webkit-appearance: none; appearance: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.cell svg { width: 74%; height: 74%; pointer-events: none; }
+.cell.down:not(.open):not(.flag) { background: var(--tile-lo); border-color: var(--tile-lo); }
+.cell.open { background: var(--open); border-color: #1a2f44; cursor: default; }
+.cell.open.n { cursor: pointer; }
+.cell:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; z-index: 1; }
+.cell.storm { color: #b9cbe0; }
+.cell.hit { background: var(--danger); color: #3a0710; }
+.cell.wrong { background: #3a2230; position: relative; }
+.cell.wrong::after {
+  content: ""; position: absolute; inset: 12%;
+  background:
+    linear-gradient(45deg, transparent 44%, var(--danger) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, var(--danger) 44% 56%, transparent 56%);
+}
+.n1 { color: #6cc4ff; } .n2 { color: #6fe3a1; } .n3 { color: #ff8b7a; } .n4 { color: #c39bff; }
+.n5 { color: #ffb454; } .n6 { color: #5fe0e0; } .n7 { color: #ff8fd0; } .n8 { color: #d5dde6; }
+.help { margin: 0; font-size: 13px; color: var(--ink-dim); text-align: center; max-width: 60ch; line-height: 1.45; }
+@media (hover: hover) { .cell:not(.open):hover { background: var(--tile-hi); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cell.open { animation: pop 0.12s ease-out; }
+  @keyframes pop { from { background: var(--tile); } to { background: var(--open); } }
+  .cell.hit { animation: none; }
+}
+@media (max-width: 420px) {
+  h1 { font-size: 17px; }
+  .levels button { padding: 9px 10px; }
+  .btn .lbl { display: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-storm" viewBox="0 0 24 24">
+    <path d="M7 15.5h10.2a3.8 3.8 0 0 0 .5-7.57A5.4 5.4 0 0 0 7.3 6.9 4.35 4.35 0 0 0 7 15.5z" fill="currentColor"/>
+    <path d="M12.9 11.2l-3.4 5h2.5l-1.3 5 4.3-6.2h-2.6l1.6-3.8z" fill="#ffd166" stroke="#0d1b2a" stroke-width="0.6" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-beacon" viewBox="0 0 24 24">
+    <path d="M7.5 3.5v17" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M8.5 4.2l10 4.3-10 4.3z" style="fill:var(--flag,#ffb454)"/>
+    <path d="M4.5 20.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <a class="back" href="../../" aria-label="Back to all games">&larr; Games</a>
+      <h1>Storm<span>chart</span></h1>
+    </div>
+    <div class="levels" role="group" aria-label="Difficulty">
+      <button type="button" data-level="easy">Breeze</button>
+      <button type="button" data-level="medium">Gale</button>
+      <button type="button" data-level="hard">Tempest</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="gauge"><small>Storms left</small><b id="left">0</b></div>
+    <div class="gauge"><small>Time</small><b id="time">0:00</b></div>
+    <button class="btn" id="flagMode" type="button" aria-pressed="false" title="Beacon mode: taps place beacons">
+      <svg aria-hidden="true"><use href="#i-beacon"/></svg><span class="lbl">Beacon mode</span>
+    </button>
+    <button class="btn primary" id="newGame" type="button">New</button>
+  </div>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <div class="wrap" id="wrap">
+    <div class="board" id="board" role="grid" aria-label="Radar grid"></div>
+  </div>
+
+  <p class="help" id="help"></p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // [cols, rows, storms] for a wide screen and for a narrow phone held upright.
+  var LEVELS = {
+    easy:   { name: 'Breeze',  wide: [9, 9, 10],   narrow: [9, 9, 10] },
+    medium: { name: 'Gale',    wide: [16, 16, 40], narrow: [12, 20, 38] },
+    hard:   { name: 'Tempest', wide: [30, 16, 99], narrow: [13, 27, 72] }
+  };
+  var LONG_PRESS_MS = 380;
+  var STORE = 'minehunt.stormchart.v1';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var boardEl = $('board'), wrapEl = $('wrap'), statusEl = $('status');
+  var leftEl = $('left'), timeEl = $('time'), flagBtn = $('flagMode');
+
+  var saved = load();
+  var level = LEVELS[saved.level] ? saved.level : 'easy';
+  var cols, rows, total, storms;
+  var isStorm, near, state;          // state: 0 hidden, 1 open, 2 beacon
+  var cells = [];
+  var placed, over, won, opened, flags;
+  var flagMode = false;
+  var elapsed = 0, tickFrom = 0, ticker = null;
+  var focusIdx = 0;
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) { /* private mode */ }
+  }
+
+  function pickSize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var upright = h >= w;
+    var d = (Math.min(w, h) < 520 ? LEVELS[level].narrow : LEVELS[level].wide).slice();
+    var long = Math.max(d[0], d[1]), short = Math.min(d[0], d[1]);
+    cols = upright ? short : long;
+    rows = upright ? long : short;
+    storms = d[2];
+    total = cols * rows;
+  }
+
+  function bestKey() { return level + ':' + total + ':' + storms; }
+
+  function newGame() {
+    endPress();
+    clearSkip();
+    pickSize();
+    isStorm = new Uint8Array(total);
+    near = new Uint8Array(total);
+    state = new Uint8Array(total);
+    placed = false; over = false; won = false; opened = 0; flags = 0;
+    stopTimer(); elapsed = 0; renderTime();
+    focusIdx = Math.min(focusIdx, total - 1);
+
+    boardEl.style.setProperty('--cols', cols);
+    boardEl.textContent = '';
+    cells = [];
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < total; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cell';
+      b.dataset.i = i;
+      b.tabIndex = i === focusIdx ? 0 : -1;
+      b.setAttribute('role', 'gridcell');
+      cells.push(b);
+      frag.appendChild(b);
+      label(i);
+    }
+    boardEl.appendChild(frag);
+    fit();
+    renderLeft();
+    var best = saved.best && saved.best[bestKey()];
+    setStatus(LEVELS[level].name + ': ' + cols + ' by ' + rows + ', ' + storms + ' storm cells.' +
+      (best ? ' Best ' + fmt(best) + '.' : ''), '');
+    var btns = document.querySelectorAll('.levels button');
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].setAttribute('aria-pressed', btns[k].dataset.level === level ? 'true' : 'false');
+    }
+  }
+
+  function fit() {
+    var availW = wrapEl.parentNode.clientWidth - 4;
+    var top = wrapEl.getBoundingClientRect().top + window.scrollY;
+    var availH = window.innerHeight - top - 16 - 4;
+    var s = Math.floor(Math.min(availW / cols, availH / rows));
+    var floor = Math.min(coarse ? 28 : 24, Math.floor(availW / cols));
+    s = Math.max(s, floor, 20);
+    s = Math.min(s, 46);
+    boardEl.style.setProperty('--cell', s + 'px');
+  }
+
+  function neighbours(i) {
+    var r = (i / cols) | 0, c = i % cols, out = [];
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        var rr = r + dr, cc = c + dc;
+        if (rr >= 0 && rr < rows && cc >= 0 && cc < cols) out.push(rr * cols + cc);
+      }
+    }
+    return out;
+  }
+
+  // Storms are placed after the first scan, never on that square or next to it,
+  // so the first move always opens a patch of clear sky.
+  function place(first) {
+    var banned = {}; banned[first] = true;
+    neighbours(first).forEach(function (n) { banned[n] = true; });
+    var pool = [];
+    for (var i = 0; i < total; i++) if (!banned[i]) pool.push(i);
+    for (var k = 0; k < storms; k++) {
+      var j = k + Math.floor(Math.random() * (pool.length - k));
+      var t = pool[k]; pool[k] = pool[j]; pool[j] = t;
+      isStorm[pool[k]] = 1;
+    }
+    for (i = 0; i < total; i++) {
+      if (isStorm[i]) continue;
+      var n = 0, nb = neighbours(i);
+      for (var m = 0; m < nb.length; m++) n += isStorm[nb[m]];
+      near[i] = n;
+    }
+    placed = true;
+  }
+
+  function label(i) {
+    var r = ((i / cols) | 0) + 1, c = (i % cols) + 1, what;
+    if (state[i] === 2) what = 'beacon';
+    else if (state[i] === 0) what = 'unscanned';
+    else if (isStorm[i]) what = 'storm cell';
+    else what = near[i] ? near[i] + ' nearby' : 'clear';
+    cells[i].setAttribute('aria-label', 'Row ' + r + ', column ' + c + ', ' + what);
+  }
+
+  var ICON_STORM = '<svg aria-hidden="true"><use href="#i-storm"/></svg>';
+  var ICON_BEACON = '<svg aria-hidden="true"><use href="#i-beacon"/></svg>';
+
+  function paint(i) {
+    var el = cells[i];
+    if (state[i] === 1) {
+      if (isStorm[i]) { el.className = 'cell open storm'; el.innerHTML = ICON_STORM; }
+      else if (near[i]) { el.className = 'cell open n n' + near[i]; el.textContent = near[i]; }
+      else { el.className = 'cell open'; el.textContent = ''; }
+    } else if (state[i] === 2) {
+      el.className = 'cell flag'; el.innerHTML = ICON_BEACON;
+    } else {
+      el.className = 'cell'; el.textContent = '';
+    }
+    label(i);
+  }
+
+  function open(start) {
+    if (state[start] !== 0) return;
+    if (!placed) { place(start); startTimer(); }
+    if (isStorm[start]) { lose(start); return; }
+    var stack = [start];
+    while (stack.length) {
+      var i = stack.pop();
+      if (state[i] !== 0) continue;
+      state[i] = 1; opened++; paint(i);
+      if (near[i] === 0) {
+        var nb = neighbours(i);
+        for (var k = 0; k < nb.length; k++) if (state[nb[k]] === 0) stack.push(nb[k]);
+      }
+    }
+    if (opened === total - storms) win();
+  }
+
+  function toggleFlag(i) {
+    if (state[i] === 1) return;
+    if (state[i] === 2) { state[i] = 0; flags--; }
+    else { state[i] = 2; flags++; }
+    paint(i); renderLeft();
+  }
+
+  // Scanning an open number whose beacons are all placed opens the rest around it.
+  function chord(i) {
+    if (state[i] !== 1 || !near[i]) return;
+    var nb = neighbours(i), f = 0, k;
+    for (k = 0; k < nb.length; k++) if (state[nb[k]] === 2) f++;
+    if (f !== near[i]) return;
+    var bad = -1;
+    for (k = 0; k < nb.length; k++) {
+      if (state[nb[k]] === 0 && isStorm[nb[k]]) { bad = nb[k]; break; }
+    }
+    if (bad >= 0) { lose(bad); return; }
+    for (k = 0; k < nb.length && !over; k++) open(nb[k]);
+  }
+
+  // A plain tap scans, or places a beacon while Beacon mode is on.
+  // Long-press, right-click and the F key always place a beacon.
+  function act(i, beacon) {
+    if (over) return;
+    if (state[i] === 1) { chord(i); return; }
+    if (beacon || flagMode) toggleFlag(i);
+    else if (state[i] === 0) open(i);
+  }
+
+  function lose(hit) {
+    over = true; stopTimer();
+    for (var i = 0; i < total; i++) {
+      if (isStorm[i] && state[i] !== 2) { state[i] = 1; paint(i); }
+      else if (!isStorm[i] && state[i] === 2) { cells[i].classList.add('wrong'); }
+    }
+    cells[hit].classList.add('hit');
+    setStatus('You flew into a storm cell. Tap New to try again.', 'lose');
+    buzz([60, 40, 120]);
+  }
+
+  function win() {
+    over = true; won = true; stopTimer();
+    for (var i = 0; i < total; i++) {
+      if (isStorm[i] && state[i] !== 2) { state[i] = 2; flags++; paint(i); }
+    }
+    renderLeft();
+    saved.best = saved.best || {};
+    var key = bestKey(), prev = saved.best[key], msg = 'Clear skies! Route charted in ' + fmt(elapsed) + '.';
+    if (!prev || elapsed < prev) { saved.best[key] = elapsed; save(); msg += prev ? ' New best!' : ''; }
+    else msg += ' Best ' + fmt(prev) + '.';
+    setStatus(msg, 'win');
+    buzz([30, 30, 30]);
+  }
+
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* unsupported */ } }
+
+  function setStatus(text, cls) { statusEl.textContent = text; statusEl.className = 'status' + (cls ? ' ' + cls : ''); }
+  function renderLeft() { leftEl.textContent = storms - flags; }
+  function fmt(ms) {
+    var s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+    s = s % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function current() { return elapsed + (ticker ? now() - tickFrom : 0); }
+  function renderTime() { timeEl.textContent = fmt(current()); }
+  function startTimer() {
+    if (ticker) return;
+    tickFrom = now();
+    ticker = setInterval(renderTime, 250);
+  }
+  function stopTimer() {
+    if (!ticker) return;
+    elapsed = current();
+    clearInterval(ticker); ticker = null;
+    renderTime();
+  }
+  // The clock stops while the page is in the background.
+  document.addEventListener('visibilitychange', function () {
+    if (!placed || over) return;
+    if (document.hidden) stopTimer(); else startTimer();
+  });
+
+  // ---- input: click scans, long-press and right-click place beacons ----
+  // The plain action runs from the click event, so it also works for the
+  // keyboard and for assistive technology that activates buttons with a click.
+  var press = null;
+  // Pointer id whose own trailing click must be ignored (after a long-press or
+  // ctrl-click placed a beacon), or null. It is tied to that one gesture so a
+  // later keyboard or assistive-technology click is never swallowed.
+  var skipId = null, skipTimer = 0;
+  function clearSkip() { clearTimeout(skipTimer); skipId = null; }
+  function gestureEnded(id) {
+    if (skipId !== id) return;
+    clearTimeout(skipTimer);
+    skipTimer = setTimeout(clearSkip, 80);   // the gesture's click, if any, has fired by then
+  }
+
+  function cellIndex(node) {
+    while (node && node !== boardEl) {
+      if (node.dataset && node.dataset.i !== undefined) return +node.dataset.i;
+      node = node.parentNode;
+    }
+    return -1;
+  }
+  function endPress() {
+    if (!press) return;
+    var p = press;
+    press = null;
+    clearTimeout(p.timer);
+    if (p.el) p.el.classList.remove('down');
+  }
+
+  boardEl.addEventListener('pointerdown', function (e) {
+    var i = cellIndex(e.target);
+    endPress();
+    clearSkip();
+    if (i < 0 || over) return;
+    setFocus(i, false);
+    if (e.pointerType === 'mouse') {
+      if (e.button === 2) { act(i, true); return; }                 // no click follows a right-click
+      if (e.button === 0 && e.ctrlKey) { skipId = e.pointerId; act(i, true); return; }
+      if (e.button === 1) { e.preventDefault(); chord(i); return; }
+      if (e.button !== 0) return;
+    }
+    var p = { id: e.pointerId, i: i, el: cells[i], x: e.clientX, y: e.clientY, timer: 0 };
+    press = p;
+    p.el.classList.add('down');
+    if (e.pointerType !== 'mouse') {
+      p.timer = setTimeout(function () {
+        if (press !== p) return;
+        endPress();
+        skipId = p.id;
+        buzz(25);
+        act(p.i, true);
+      }, LONG_PRESS_MS);
+    }
+  });
+  boardEl.addEventListener('pointermove', function (e) {
+    if (!press || e.pointerId !== press.id) return;
+    var dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (dx * dx + dy * dy > 144) endPress();
+  });
+  window.addEventListener('pointerup', function (e) {
+    if (press && e.pointerId === press.id) endPress();
+    gestureEnded(e.pointerId);
+  });
+  window.addEventListener('pointercancel', function (e) {
+    if (press && e.pointerId === press.id) endPress();
+    if (skipId === e.pointerId) clearSkip();
+  });
+  boardEl.addEventListener('click', function (e) {
+    var i = cellIndex(e.target);
+    // detail is 0 for keyboard and scripted clicks, which never belong to a pointer gesture.
+    if (skipId !== null && e.detail !== 0) { clearSkip(); return; }
+    if (i < 0) return;
+    act(i, false);
+  });
+  boardEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  boardEl.addEventListener('auxclick', function (e) { e.preventDefault(); });
+  boardEl.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+  // ---- keyboard ----
+  function setFocus(i, move) {
+    if (i < 0 || i >= total) return;
+    cells[focusIdx].tabIndex = -1;
+    focusIdx = i;
+    cells[i].tabIndex = 0;
+    if (move) cells[i].focus();
+  }
+  boardEl.addEventListener('keydown', function (e) {
+    var i = cellIndex(e.target);
+    if (i < 0) return;
+    var r = (i / cols) | 0, c = i % cols, k = e.key;
+    if (k === 'ArrowUp' && r > 0) setFocus(i - cols, true);
+    else if (k === 'ArrowDown' && r < rows - 1) setFocus(i + cols, true);
+    else if (k === 'ArrowLeft' && c > 0) setFocus(i - 1, true);
+    else if (k === 'ArrowRight' && c < cols - 1) setFocus(i + 1, true);
+    else if (k === 'f' || k === 'F') { if (!over) toggleFlag(i); }
+    else return;
+    e.preventDefault();
+  });
+
+  // ---- controls ----
+  document.querySelector('.levels').addEventListener('click', function (e) {
+    var l = e.target.dataset && e.target.dataset.level;
+    if (!l) return;
+    level = l; saved.level = l; save();
+    newGame();
+  });
+  $('newGame').addEventListener('click', newGame);
+  flagBtn.addEventListener('click', function () {
+    flagMode = !flagMode;
+    flagBtn.setAttribute('aria-pressed', flagMode ? 'true' : 'false');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.key === 'n' || e.key === 'N') newGame();
+    else if (e.key === 'b' || e.key === 'B') flagBtn.click();
+  });
+
+  var resizeT = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(fit, 80);
+  });
+
+  $('help').textContent = coarse
+    ? 'Tap a square to scan it. Numbers count the storm cells touching that square. Long-press to drop a beacon on a storm, or switch on Beacon mode to place them with a tap. Tap a number to scan around it once its beacons are down.'
+    : 'Click a square to scan it. Numbers count the storm cells touching that square. Right-click to drop a beacon on a storm. Click a number to scan around it once its beacons are down. Keys: arrows, Enter, F for beacon, N for new, B for Beacon mode.';
+
+  newGame();
+})();
+</script>
+</body>
+</html>

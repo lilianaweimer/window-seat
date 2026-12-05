@@ -26,6 +26,12 @@ Live at https://lilianaweimer.github.io/window-seat/
 ## Games
 
 - **Cloudbreak** (`games/cloudbreak/`): aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
+- **Skytiles** (`games/skytiles/`): clear a stack of sky tiles by matching free pairs. A tile is free when nothing is on top of it and its left or right side is open. Six layouts, with hint, undo and shuffle, and every deal can be cleared.
+- **Stratus** (`games/stratus/`): steer falling cloud tiles into full layers to clear them. Arrow keys or drag to move, tap or Up to turn, Space or a downward flick to drop. The game ends when the stack reaches the top.
+- **Jetstream** (`games/jetstream/`): a match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.
+- **Headwind** (`games/headwind/`): tower defense. Build weather stations along the flight path to break up storm fronts before they reach the runway. Five maps, four stations with upgrades, and speed controls.
+- **Tailwind** (`games/trivia/`): 500 multiple-choice trivia questions in 10 categories. Play a 10 question Short Hop or a Long Haul that lasts until 3 misses. Fast answers and streaks score more.
+- **Contrail** (`games/snake/`): steer a paper plane to the beacons with swipes or arrow keys. Each beacon lengthens your contrail and speeds you up. The flight ends if you cross your trail or leave the sky.
 - **Holding Pattern** (`games/sudoku/`): sudoku with puzzles generated on the device, each with one solution, in four difficulties. Tap a square, then a number. Has pencil marks, mistake checking, undo and hints.
 
 ## Running it locally
