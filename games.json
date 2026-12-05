@@ -36,6 +36,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "sunshower",
+      "title": "Sunshower",
+      "blurb": "Drop and merge the weather, from dewdrop to sun.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "puddlejumper",
       "title": "Puddle Jumper",
       "blurb": "Tap to climb and thread your plane through the cloud towers.",
