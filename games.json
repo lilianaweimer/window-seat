@@ -36,6 +36,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "sunshower",
+      "title": "Sunshower",
+      "blurb": "Drop and merge the weather, from dewdrop to sun.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
