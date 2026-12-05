@@ -141,6 +141,15 @@
       ]
     },
     {
+      "slug": "loadmaster",
+      "title": "Loadmaster",
+      "blurb": "Fit the crates into the hold so every zone's load rule adds up.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
       "slug": "puddlejumper",
       "title": "Puddle Jumper",
       "blurb": "Tap to climb and thread your plane through the cloud towers.",

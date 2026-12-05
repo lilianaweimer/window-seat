@@ -55,6 +55,7 @@ Everything for a game lives in its own folder, so two games being added at the s
 - **Jetstream** (`games/jetstream/`): A match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.
 - **Landing Lights** (`games/nonogram/`): Light the runway squares to reveal hidden sky pictures.
 - **Layover** (`games/layover/`): Link matching airports with routes that fill the whole sky.
+- **Loadmaster** (`games/loadmaster/`): Crate-fitting logic puzzle. Drag pairs of numbered crates into the cargo hold so every zone meets its load rule. 90 holds in three sizes, each with exactly one answer.
 - **Puddle Jumper** (`games/puddlejumper/`): Tap to climb and thread your plane through the cloud towers.
 - **Pushback** (`games/pushback/`): Slide the ground crew aside and taxi the plane out of the hangar.
 - **Red Eye** (`games/solitaire/`): Klondike, FreeCell and Spider solitaire for the overnight flight.
