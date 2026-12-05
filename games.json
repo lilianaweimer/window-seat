@@ -57,6 +57,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "headwind",
+      "title": "Headwind",
+      "blurb": "Build weather stations to turn storms back from the runway.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "clearskies",
       "title": "Clear Skies",
       "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
