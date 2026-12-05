@@ -82,18 +82,23 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
   box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 .cells, .tiles { --gap: 2.6cqw; position: absolute; inset: var(--gap); }
+/* The tile layer runs one gap further right and down, so each tile box is a cell plus its gap and
+   a move is a whole multiple of 100%. A plain percentage transform (set from the script) lets the
+   browser run the slide on the compositor. A transform built from custom properties and container
+   units re-ran style and paint on every frame of every slide. */
+.tiles { right: 0; bottom: 0; }
 .cells { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: var(--gap); }
 .cells i { background: var(--slot); border-radius: 16%; }
 .tile {
   position: absolute; left: 0; top: 0;
-  width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4);
-  transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
+  width: 25%; height: 25%;
   transition: transform 110ms ease-out;
+  will-change: transform;
   z-index: 1;
 }
 .tile.fresh { z-index: 2; }
 .face {
-  width: 100%; height: 100%; border-radius: 16%;
+  width: calc(100% - var(--gap)); height: calc(100% - var(--gap)); border-radius: 16%;
   display: flex; align-items: center; justify-content: center;
   font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
   font-size: 10.5cqw;
@@ -233,7 +238,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
       return d;
     } catch (e) { return null; }
   }
+  // Writing to storage is a blocking call. During play it waits until the slide has finished,
+  // so it never delays the first frame of a move. Leaving the page writes at once.
+  var saveTimer = 0;
+  function saveSoon() { if (!saveTimer) saveTimer = setTimeout(save, 260); }
+  function saveNow() { if (saveTimer) save(); }
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
   function save() {
+    clearTimeout(saveTimer); saveTimer = 0;
     try {
       localStorage.setItem(KEY, JSON.stringify({
         g: values(), s: score, b: best, k: keepGoing, u: undoStack.slice(-40)
@@ -252,13 +265,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   /* ---------- tiles ---------- */
   function values() { return grid.map(function (t) { return t ? t.v : 0; }); }
 
+  function at(r, c) { return 'translate(' + c * 100 + '%,' + r * 100 + '%)'; }
   function makeTile(v, r, c, kind) {
     var el = document.createElement('div');
     el.className = 'tile' + (kind ? ' ' + kind : '') + (v > GOAL ? ' high' : '');
     el.dataset.v = v;
     el.dataset.d = String(v).length;
-    el.style.setProperty('--r', r);
-    el.style.setProperty('--c', c);
+    el.style.transform = at(r, c);
     var face = document.createElement('div');
     face.className = 'face';
     face.textContent = v;
@@ -270,8 +283,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   }
   function place(t, r, c) {
     t.r = r; t.c = c;
-    t.el.style.setProperty('--r', r);
-    t.el.style.setProperty('--c', c);
+    t.el.style.transform = at(r, c);
   }
   function flushDying() {
     clearTimeout(dieTimer);
@@ -367,7 +379,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
     spawn();
     paint(gain);
     settle();
-    save();
+    saveSoon();
     return true;
   }
 
