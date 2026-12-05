@@ -32,6 +32,7 @@ Live at https://lilianaweimer.github.io/window-seat/
 - **Headwind** (`games/headwind/`): tower defense. Build weather stations along the flight path to break up storm fronts before they reach the runway. Five maps, four stations with upgrades, and speed controls.
 - **Tailwind** (`games/trivia/`): 500 multiple-choice trivia questions in 10 categories. Play a 10 question Short Hop or a Long Haul that lasts until 3 misses. Fast answers and streaks score more.
 - **Contrail** (`games/snake/`): steer a paper plane to the beacons with swipes or arrow keys. Each beacon lengthens your contrail and speeds you up. The flight ends if you cross your trail or leave the sky.
+- **Holding Pattern** (`games/sudoku/`): sudoku with puzzles generated on the device, each with one solution, in four difficulties. Tap a square, then a number. Has pencil marks, mistake checking, undo and hints.
 
 ## Running it locally
 

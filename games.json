@@ -139,6 +139,13 @@
       "blurb": "Steer a paper plane and don't cross your own growing contrail.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "sudoku",
+      "title": "Holding Pattern",
+      "blurb": "Sudoku for cruising altitude, with a fresh puzzle every time.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
