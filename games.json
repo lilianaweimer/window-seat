@@ -59,6 +59,15 @@
       ]
     },
     {
+      "slug": "flyway",
+      "title": "Flyway",
+      "blurb": "Trace the hidden theme words that fill a sky full of letters.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
       "slug": "formation",
       "title": "Formation",
       "blurb": "Make words from seven letters. Every word needs the lead letter.",
