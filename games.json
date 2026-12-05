@@ -85,6 +85,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "skytiles",
+      "title": "Skytiles",
+      "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "updraft",
       "title": "Updraft",
       "blurb": "Slide and merge matching tiles to climb as high as you can.",
