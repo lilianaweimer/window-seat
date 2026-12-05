@@ -29,6 +29,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "traytable",
+      "title": "Tray Table",
+      "blurb": "Chess, checkers and reversi against the computer or a friend.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "aloft",
       "title": "Aloft",
       "blurb": "Launch balloons, match three, clear the sky before the storm drops.",
