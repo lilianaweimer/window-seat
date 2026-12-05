@@ -57,6 +57,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "headwind",
+      "title": "Headwind",
+      "blurb": "Build weather stations to turn storms back from the runway.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
