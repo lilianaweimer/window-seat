@@ -354,6 +354,7 @@ function zoneState(z, val) {
 
 // ---------- building the DOM ----------
 function buildLevel() {
+  dragging = null;
   var src = PACKS[save.pack].levels[save.idx];
   L = parseLevel(src);
   won = false; started = false; secs = 0; hints = 0; stopTimer();
@@ -550,6 +551,7 @@ function shake(k) {
   sfx.nope();
   k.el.classList.remove('shake'); void k.el.offsetWidth; k.el.classList.add('shake');
 }
+var dragging = null; // the one crate being dragged, across all pointers
 function clearMarks() {
   for (var r = 0; r < L.h; r++) for (var c = 0; c < L.w; c++) if (L.cell[r][c]) L.cell[r][c].el.classList.remove('drop', 'nodrop');
 }
@@ -579,7 +581,7 @@ function bindCrate(k, i) {
     });
   }
   el.addEventListener('pointerdown', function (e) {
-    if (won || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (won || drag || dragging || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault(); el.focus({ preventScroll: true });
     try { el.setPointerCapture(e.pointerId); } catch (err) {}
     var p = stagePoint(e), o = k.turns & 3, s = k.on ? cs : ts;
@@ -588,6 +590,7 @@ function bindCrate(k, i) {
     var ax = +m[1] + s / 2, ay = +m[2] + s / 2, bx = ax + DIR[o][1] * s, by = ay + DIR[o][0] * s;
     var half = Math.hypot(p.x - bx, p.y - by) < Math.hypot(p.x - ax, p.y - ay) ? 1 : 0;
     drag = { id: e.pointerId, x0: p.x, y0: p.y, half: half, moved: false, lift: 0, touch: e.pointerType !== 'mouse', occ: null, last: p };
+    dragging = k;
   });
   el.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -605,9 +608,14 @@ function bindCrate(k, i) {
   function finish(e, cancelled) {
     if (!drag || e.pointerId !== drag.id) return;
     var d = drag; drag = null;
+    if (dragging === k) dragging = null;
     try { el.releasePointerCapture(e.pointerId); } catch (err) {}
-    el.classList.remove('drag'); clearMarks();
+    el.classList.remove('drag');
+    if (crates[i] !== k) return; // the hold changed mid-drag
+    clearMarks();
     if (!d.moved) { if (!cancelled) rotate(k, i, d.half); return; }
+    // check against the hold as it is now, not as it was when the drag began
+    d.occ = occupancy();
     drag = d; var t = target(d.last); drag = null;
     if (cancelled) { position(k); return; }
     if (t.ok) { k.on = true; k.r = t.r; k.c = t.c; position(k); sfx.place(); tip('Tap a crate to turn it. Drag it to the dock to take it out.'); }
@@ -619,7 +627,7 @@ function bindCrate(k, i) {
   el.addEventListener('pointercancel', function (e) { finish(e, true); });
   el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   el.addEventListener('keydown', function (e) {
-    if (won || drag) return;
+    if (won || dragging) return;
     var key = e.key;
     if (key === 'r' || key === 'R' || key === ' ' || key === 'Enter') { e.preventDefault(); rotate(k, i, 0); announce(); return; }
     if (key === 'Delete' || key === 'Backspace' || key === 'Escape') {
@@ -658,7 +666,7 @@ function sameSpot(k, s) {
   return k.a === k.b && k.r === s.r + DIR[s.o][0] && k.c === s.c + DIR[s.o][1] && o === ((s.o + 2) & 3);
 }
 function hint() {
-  if (won) return;
+  if (won || dragging) return;
   var i = -1;
   // prefer fixing a crate that is in the hold but in the wrong place, then the next one on the dock
   crates.forEach(function (k, j) { if (i < 0 && k.on && !sameSpot(k, L.sol[j])) i = j; });
@@ -711,7 +719,7 @@ function renderLevels() {
     var state = rec ? (rec.h === 0 ? 'perfect' : 'done') : '';
     b.className = state + (sheetPack === save.pack && i === save.idx ? ' cur' : '');
     b.setAttribute('aria-label', 'Hold ' + (i + 1) + (rec ? (rec.h === 0 ? ', loaded without hints' : ', loaded') : ''));
-    b.addEventListener('click', function () { goTo(sheetPack, i); $('levelSheet').classList.remove('open'); });
+    b.addEventListener('click', function () { $('levelSheet').classList.remove('open'); goTo(sheetPack, i); });
     levels.appendChild(b);
   });
 }
@@ -736,7 +744,7 @@ $('help').addEventListener('click', function () { openSheet('helpSheet'); });
 $('helpClose').addEventListener('click', function () { save.seenHelp = true; persist(); closeSheet('helpSheet'); });
 $('hint').addEventListener('click', hint);
 $('clear').addEventListener('click', function () {
-  if (won) return;
+  if (won || dragging) return;
   crates.forEach(function (k) { if (k.on) toDock(k); });
   sfx.lift(); refresh();
 });
