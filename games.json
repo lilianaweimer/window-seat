@@ -92,6 +92,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "trivia",
+      "title": "Tailwind",
+      "blurb": "Sky-high trivia. Answer fast and ride a tailwind streak.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",

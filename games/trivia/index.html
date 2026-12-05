@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Tailwind: sky-high trivia. Answer fast, build a tailwind streak, and climb as high as you can.">
+<meta name="theme-color" content="#101a3d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Tailwind Trivia</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root {
+  color-scheme: dark;
+  --sky-deep: #101a3d;
+  --sky-mid: #22306b;
+  --sky-glow: #f2a56b;
+  --panel: #18244f;
+  --panel-hi: #24336d;
+  --line: #34448a;
+  --ink: #eef1ff;
+  --ink-dim: #a3aedb;
+  --good: #7ff0c8;
+  --danger: #ff6b80;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Avenir Next Condensed", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(120% 60% at 50% 115%, rgba(242,165,107,.38), rgba(242,165,107,0) 60%),
+    linear-gradient(#0c1433, var(--sky-deep) 35%, var(--sky-mid));
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.35;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+.app {
+  min-height: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--sky-glow); outline-offset: 2px; }
+
+.top { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.back {
+  color: var(--ink-dim); text-decoration: none; font-size: 14px;
+  padding: 8px 10px 8px 0; margin-right: auto;
+}
+.back:hover { color: var(--ink); }
+.iconbtn {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 12px; font-size: 13px; color: var(--ink-dim); min-height: 36px;
+}
+.iconbtn[aria-pressed="true"] { color: var(--ink); border-color: var(--sky-glow); }
+
+h1 {
+  font-family: var(--font-display); font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  font-size: clamp(34px, 11vw, 52px); margin: 18px 0 0; line-height: 1;
+}
+h1 small { display: block; font-size: 14px; letter-spacing: .28em; color: var(--sky-glow); margin-top: 8px; font-weight: 600; }
+.lede { color: var(--ink-dim); margin: 12px 0 0; max-width: 46ch; }
+.label {
+  font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim);
+  margin: 22px 0 8px;
+}
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mode {
+  text-align: left; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; min-height: 84px;
+}
+.mode b { display: block; font-family: var(--font-display); font-size: 19px; letter-spacing: .04em; }
+.mode span { display: block; font-size: 13px; color: var(--ink-dim); margin-top: 2px; }
+.mode em { display: block; font-style: normal; font-size: 12px; color: var(--sky-glow); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.mode[aria-pressed="true"], .chip[aria-pressed="true"] { border-color: var(--sky-glow); background: var(--panel-hi); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 999px;
+  padding: 8px 14px; font-size: 14px; min-height: 40px;
+}
+.primary {
+  background: var(--sky-glow); color: #2a1503; border: 0; border-radius: 14px;
+  font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: .08em; text-transform: uppercase;
+  padding: 14px 18px; min-height: 54px; width: 100%;
+}
+.primary:active { transform: translateY(1px); }
+.secondary {
+  background: transparent; border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 12px 18px; min-height: 50px; width: 100%; color: var(--ink);
+}
+.start-row { margin-top: 26px; }
+.fine { color: var(--ink-dim); font-size: 12px; margin: 14px 0 0; text-align: center; }
+
+/* Play */
+.hud { display: flex; align-items: flex-end; gap: 14px; margin-top: 6px; }
+.gauge { display: flex; flex-direction: column; line-height: 1.1; }
+.gauge span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.gauge b { font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.gauge.right { margin-left: auto; align-items: flex-end; }
+#gStreak b { color: var(--good); }
+#gStreak.cold b { color: var(--ink-dim); }
+.lives { display: flex; gap: 4px; height: 24px; align-items: center; }
+.lives svg { width: 20px; height: 20px; fill: var(--sky-glow); }
+.lives svg.lost { fill: var(--line); }
+
+.path { position: relative; height: 26px; margin-top: 12px; }
+.path::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  border-top: 2px dashed var(--line);
+}
+.path .done { position: absolute; left: 0; top: 50%; height: 2px; margin-top: 0; background: var(--sky-glow); width: 0; transition: width .4s ease; }
+.path .plane { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; left: 0; transition: left .4s ease; fill: var(--ink); }
+.timer { height: 6px; background: var(--panel); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--good); border-radius: 999px; transform-origin: left center; }
+.timer.low i { background: var(--danger); }
+.timer.off { visibility: hidden; }
+
+.card { margin-top: 16px; flex: 1; display: flex; flex-direction: column; }
+.cat { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--sky-glow); }
+.q { font-size: clamp(19px, 5.2vw, 24px); font-weight: 600; line-height: 1.3; margin: 8px 0 18px; min-height: 3.9em; }
+.answers { display: grid; gap: 10px; }
+.ans {
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; min-height: 56px; font-size: 16px; width: 100%;
+}
+.ans kbd {
+  flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--sky-deep); color: var(--ink-dim);
+  font: 600 12px var(--font); display: grid; place-items: center;
+}
+@media (hover: hover) { .ans:not(:disabled):hover { background: var(--panel-hi); } }
+.ans:disabled { cursor: default; opacity: .55; }
+.ans.right { border-color: var(--good); background: rgba(127,240,200,.14); opacity: 1; }
+.ans.right kbd { background: var(--good); color: #06281d; }
+.ans.wrong { border-color: var(--danger); background: rgba(255,107,128,.14); opacity: 1; }
+.ans.wrong kbd { background: var(--danger); color: #33060d; }
+.after { margin-top: 14px; min-height: 96px; display: flex; flex-direction: column; gap: 10px; }
+.verdict { font-weight: 600; min-height: 1.4em; margin: 0; }
+.verdict.good { color: var(--good); }
+.verdict.bad { color: var(--danger); }
+
+/* Results */
+.result-score { font-family: var(--font-display); font-size: clamp(44px, 15vw, 68px); font-weight: 700; line-height: 1; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.result-score small { font-size: 18px; color: var(--ink-dim); letter-spacing: .1em; margin-left: 6px; }
+.badge { display: inline-block; background: var(--good); color: #06281d; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; border-radius: 999px; padding: 4px 10px; margin-top: 10px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.stat span { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+.stat b { font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.missed { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.missed li { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.missed li b { display: block; color: var(--good); margin-top: 2px; }
+.btnrow { display: grid; gap: 10px; margin-top: 22px; }
+
+@media (min-width: 560px) {
+  .answers { grid-template-columns: 1fr 1fr; }
+  .btnrow { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .path .done, .path .plane { transition: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="plane" viewBox="0 0 24 24"><path d="M21.5 12c0-.9-.7-1.6-1.6-1.6h-5.2L9.6 3H7.4l2.5 7.4H5.6L3.9 8.2H2.3l1 3.8-1 3.8h1.6l1.7-2.2h4.3L7.4 21h2.2l5.1-7.4h5.2c.9 0 1.6-.7 1.6-1.6z"/></symbol>
+</svg>
+<div class="app">
+  <div class="top">
+    <a class="back" href="../../">&#8249; All games</a>
+    <button class="iconbtn" id="btnQuit" hidden>End flight</button>
+    <button class="iconbtn" id="btnSound" aria-pressed="false">Sound off</button>
+  </div>
+
+  <main id="menu">
+    <h1>Tailwind <small>Sky-high trivia</small></h1>
+    <p class="lede">Every right answer gains altitude. Answer quickly for a bonus, and string answers together to build a tailwind that multiplies your climb.</p>
+
+    <div class="label" id="lblMode">Flight</div>
+    <div class="modes" role="group" aria-labelledby="lblMode">
+      <button class="mode" data-mode="hop"><b>Short Hop</b><span>10 questions</span><em id="bestHop"></em></button>
+      <button class="mode" data-mode="haul"><b>Long Haul</b><span>Fly until 3 misses</span><em id="bestHaul"></em></button>
+    </div>
+
+    <div class="label" id="lblCat">Route</div>
+    <div class="chips" id="cats" role="group" aria-labelledby="lblCat"></div>
+
+    <div class="label" id="lblTime">Clock</div>
+    <div class="chips" role="group" aria-labelledby="lblTime">
+      <button class="chip" data-time="20">20 seconds</button>
+      <button class="chip" data-time="10">10 seconds</button>
+      <button class="chip" data-time="0">No clock</button>
+    </div>
+
+    <div class="start-row"><button class="primary" id="btnStart">Take off</button></div>
+    <p class="fine" id="fine"></p>
+  </main>
+
+  <main id="play" hidden>
+    <div class="hud">
+      <div class="gauge"><span id="lblProg">Question</span><b id="gProg">1/10</b><div class="lives" id="lives" hidden></div></div>
+      <div class="gauge" id="gStreak"><span>Tailwind</span><b id="gMult">&times;1</b></div>
+      <div class="gauge right"><span>Altitude</span><b id="gScore">0 ft</b></div>
+    </div>
+    <div class="path" id="path" aria-hidden="true"><div class="done" id="pathDone"></div><svg class="plane" id="pathPlane"><use href="#plane"/></svg></div>
+    <div class="timer" id="timer" aria-hidden="true"><i id="timerFill"></i></div>
+    <div class="card">
+      <div class="cat" id="qCat"></div>
+      <div class="q" id="qText" aria-live="polite"></div>
+      <div class="answers" id="answers"></div>
+      <div class="after">
+        <p class="verdict" id="verdict" aria-live="polite"></p>
+        <button class="primary" id="btnNext" hidden>Next</button>
+      </div>
+    </div>
+  </main>
+
+  <main id="results" hidden>
+    <div class="label" id="resKicker">Landed</div>
+    <div class="result-score"><span id="resScore">0</span><small>ft</small></div>
+    <div id="resBadge" class="badge" hidden>New best</div>
+    <p class="lede" id="resLine"></p>
+    <div class="stats">
+      <div class="stat"><span>Correct</span><b id="resCorrect"></b></div>
+      <div class="stat"><span>Best streak</span><b id="resStreak"></b></div>
+      <div class="stat"><span>Your best</span><b id="resBest"></b></div>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="btnAgain">Fly again</button>
+      <button class="secondary" id="btnMenu">Change flight</button>
+    </div>
+    <div id="missedWrap" hidden>
+      <div class="label">Ones that got away</div>
+      <ul class="missed" id="missed"></ul>
+    </div>
+  </main>
+</div>
+
+<script type="text/plain" id="bank">
+# Geography
+What is the capital of Australia?|Canberra|Sydney|Melbourne|Perth
+Which river flows through the center of Paris?|Seine|Loire|Rhône|Garonne
+Which is the smallest country in the world by area?|Vatican City|Monaco|San Marino|Liechtenstein
+Mount Kilimanjaro is in which country?|Tanzania|Kenya|Uganda|Ethiopia
+What is the capital of Canada?|Ottawa|Toronto|Montreal|Vancouver
+Which desert covers much of northern Africa?|Sahara|Kalahari|Gobi|Namib
+Counting overseas territories, which country spans the most time zones?|France|Russia|United States|China
+What is the longest river in South America?|Amazon|Paraná|Orinoco|Magdalena
+Which strait separates Spain from Morocco?|Strait of Gibraltar|Bosporus|Strait of Hormuz|Strait of Messina
+What is the capital of New Zealand?|Wellington|Auckland|Christchurch|Dunedin
+The ancient rock-cut city of Petra is in which country?|Jordan|Egypt|Syria|Lebanon
+Which U.S. state is the largest by area?|Alaska|Texas|California|Montana
+What is the deepest lake in the world?|Lake Baikal|Lake Tanganyika|Lake Superior|Crater Lake
+Which is the largest ocean on Earth?|Pacific|Atlantic|Indian|Arctic
+Which country has the longest coastline in the world?|Canada|Russia|Indonesia|Australia
+What is the capital of Brazil?|Brasília|Rio de Janeiro|São Paulo|Salvador
+Which mountain range in Russia is the traditional dividing line between Europe and Asia?|Urals|Altai|Alps|Carpathians
+Which African country was once widely known as Abyssinia?|Ethiopia|Ghana|Zimbabwe|Mali
+The island of Sicily is part of which country?|Italy|Greece|Spain|Malta
+What is the largest country in South America?|Brazil|Argentina|Peru|Colombia
+Which city is nicknamed the Eternal City?|Rome|Athens|Jerusalem|Istanbul
+What is the highest mountain in North America?|Denali|Mount Logan|Mount Rainier|Pico de Orizaba
+What is the capital of Turkey?|Ankara|Istanbul|Izmir|Antalya
+What is the largest island in the world?|Greenland|New Guinea|Borneo|Madagascar
+Which European capital is built across 14 islands?|Stockholm|Copenhagen|Amsterdam|Helsinki
+The city of Marrakech is in which country?|Morocco|Tunisia|Algeria|Egypt
+What is the capital of South Korea?|Seoul|Busan|Incheon|Daegu
+Lake Titicaca lies on the border of Peru and which other country?|Bolivia|Chile|Ecuador|Paraguay
+What is the tallest waterfall in the world?|Angel Falls|Victoria Falls|Niagara Falls|Iguazu Falls
+Which U.S. state is made up entirely of islands?|Hawaii|Florida|Rhode Island|Alaska
+What is the capital of Egypt?|Cairo|Alexandria|Giza|Luxor
+What is the longest river in Europe?|Volga|Danube|Rhine|Dnieper
+The temple complex of Angkor Wat is in which country?|Cambodia|Thailand|Vietnam|Laos
+What is the capital of Argentina?|Buenos Aires|Córdoba|Rosario|Mendoza
+Which canal connects the Mediterranean Sea to the Red Sea?|Suez Canal|Panama Canal|Corinth Canal|Kiel Canal
+Which of these countries is landlocked?|Bolivia|Ecuador|Uruguay|Guyana
+What is the capital of Kenya?|Nairobi|Mombasa|Kampala|Dar es Salaam
+The Galápagos Islands belong to which country?|Ecuador|Peru|Chile|Colombia
+What is the capital of Portugal?|Lisbon|Porto|Faro|Coimbra
+Which two countries share the longest land border in the world?|Canada and the United States|Russia and China|Russia and Kazakhstan|Argentina and Chile
+Madagascar lies in which ocean?|Indian|Atlantic|Pacific|Southern
+Which U.S. city is nicknamed the Windy City?|Chicago|Boston|Seattle|Denver
+What is the capital of Thailand?|Bangkok|Chiang Mai|Phuket|Pattaya
+Mount Everest sits on the border of Nepal and which country?|China|India|Bhutan|Pakistan
+What is the capital of Norway?|Oslo|Bergen|Trondheim|Stavanger
+Which river carved the Grand Canyon?|Colorado River|Rio Grande|Snake River|Columbia River
+Which country is the largest in the world by area?|Russia|Canada|China|United States
+What is the name of the imaginary line at 0 degrees latitude?|Equator|Prime Meridian|Tropic of Cancer|Arctic Circle
+What is the capital of Peru?|Lima|Cusco|Arequipa|Trujillo
+Which sea lies between Italy and the Balkan Peninsula?|Adriatic Sea|Aegean Sea|Baltic Sea|Black Sea
+# Science
+What is the chemical symbol for gold?|Au|Ag|Go|Gd
+Which gas makes up most of Earth's atmosphere?|Nitrogen|Oxygen|Carbon dioxide|Argon
+What is the hardest natural substance?|Diamond|Quartz|Granite|Topaz
+Which part of a cell is known as its powerhouse?|Mitochondrion|Nucleus|Ribosome|Cell membrane
+How many bones are in the adult human body?|206|186|226|256
+What is the chemical symbol for iron?|Fe|Ir|In|Fr
+What is the pH of pure water at room temperature?|7|0|5|10
+Which blood type is known as the universal red cell donor?|O negative|AB positive|A positive|B negative
+What is the largest organ of the human body?|Skin|Liver|Lungs|Brain
+Which gas do plants absorb for photosynthesis?|Carbon dioxide|Oxygen|Nitrogen|Hydrogen
+What is the SI unit of force?|Newton|Joule|Watt|Pascal
+At what temperature are the Celsius and Fahrenheit scales equal?|-40|0|-100|32
+What is the smallest bone in the human body?|Stapes|Patella|Coccyx|Radius
+How many chromosomes do human body cells normally have?|46|23|44|48
+Who developed the theory of general relativity?|Albert Einstein|Isaac Newton|Niels Bohr|Max Planck
+Who discovered penicillin?|Alexander Fleming|Louis Pasteur|Edward Jenner|Joseph Lister
+Who published the first widely recognized periodic table in 1869?|Dmitri Mendeleev|Antoine Lavoisier|John Dalton|Robert Boyle
+Which metal is liquid at room temperature?|Mercury|Lead|Tin|Zinc
+What is the lightest element?|Hydrogen|Helium|Lithium|Oxygen
+What is the most abundant element in Earth's crust?|Oxygen|Iron|Silicon|Aluminum
+Rock formed from cooled magma or lava is called what?|Igneous|Sedimentary|Metamorphic|Organic
+What is the study of fungi called?|Mycology|Entomology|Botany|Virology
+What is the SI unit of electrical resistance?|Ohm|Volt|Ampere|Farad
+What is the chemical formula for table salt?|NaCl|KCl|NaOH|CaCO3
+Which protein in red blood cells carries oxygen?|Hemoglobin|Insulin|Keratin|Collagen
+Which organ produces insulin?|Pancreas|Liver|Kidney|Spleen
+Which vitamin does skin make when exposed to sunlight?|Vitamin D|Vitamin A|Vitamin C|Vitamin K
+A lack of which vitamin causes scurvy?|Vitamin C|Vitamin D|Vitamin B12|Vitamin E
+Bamboo belongs to which plant family?|Grasses|Palms|Ferns|Pines
+How many chambers does the human heart have?|4|2|3|5
+What is dry ice?|Solid carbon dioxide|Frozen nitrogen|Frozen oxygen|Compressed water ice
+Diamond and graphite are both forms of which element?|Carbon|Silicon|Sulfur|Boron
+Which acid gives vinegar its sour taste?|Acetic acid|Citric acid|Lactic acid|Formic acid
+What does a light-year measure?|Distance|Time|Brightness|Speed
+What does a barometer measure?|Air pressure|Humidity|Wind speed|Temperature
+Atoms of the same element with different numbers of neutrons are called what?|Isotopes|Ions|Isomers|Alloys
+Which particle carries a negative electric charge?|Electron|Proton|Neutron|Photon
+What is the green pigment in plants called?|Chlorophyll|Melanin|Carotene|Hemoglobin
+A solid turning directly into a gas is called what?|Sublimation|Evaporation|Condensation|Deposition
+How many teeth does a full adult human set have, counting wisdom teeth?|32|28|30|36
+What is the hardest substance in the human body?|Tooth enamel|Bone|Cartilage|Fingernail
+What is the chemical symbol for sodium?|Na|So|Sd|S
+What is the chemical symbol for potassium?|K|P|Po|Pt
+What is the SI unit of frequency?|Hertz|Decibel|Tesla|Lumen
+Which scale ranks minerals by hardness?|Mohs scale|Beaufort scale|Kelvin scale|Richter scale
+Roughly how fast does light travel in a vacuum?|300,000 km per second|30,000 km per second|3,000 km per second|3 million km per second
+What is the common name for nitrous oxide?|Laughing gas|Marsh gas|Tear gas|Natural gas
+Rust is mainly a compound of oxygen and which metal?|Iron|Copper|Aluminum|Zinc
+Which scientist proposed the three laws of motion?|Isaac Newton|Galileo Galilei|Johannes Kepler|Michael Faraday
+What is the largest part of the human brain?|Cerebrum|Cerebellum|Brainstem|Hypothalamus
+# History
+In which year did the Second World War end?|1945|1943|1946|1939
+In which year did the Berlin Wall fall?|1989|1987|1991|1985
+The Magna Carta was sealed by King John in which year?|1215|1066|1415|1315
+In which year did Columbus first reach the Americas?|1492|1482|1502|1519
+In which year did the French Revolution begin?|1789|1776|1799|1815
+Who was the first President of the United States?|George Washington|John Adams|Thomas Jefferson|Benjamin Franklin
+The Battle of Hastings took place in which year?|1066|1016|1166|1215
+In which year did the Titanic sink?|1912|1905|1915|1921
+Who was the first Roman emperor?|Augustus|Julius Caesar|Nero|Tiberius
+On which island did Napoleon die in exile?|Saint Helena|Elba|Corsica|Malta
+At which battle was Napoleon finally defeated in 1815?|Waterloo|Austerlitz|Trafalgar|Leipzig
+Who was Britain's prime minister for most of the Second World War?|Winston Churchill|Neville Chamberlain|Clement Attlee|Anthony Eden
+Which civilization built Machu Picchu?|Inca|Maya|Aztec|Olmec
+What was the capital city of the Aztec Empire?|Tenochtitlan|Cusco|Chichén Itzá|Teotihuacan
+Which stone, found in 1799, helped scholars decipher Egyptian hieroglyphs?|Rosetta Stone|Black Obelisk|Stone of Scone|Code of Ur
+Who founded the Mongol Empire?|Genghis Khan|Kublai Khan|Attila|Tamerlane
+In which year did Constantinople fall to the Ottomans?|1453|1353|1492|1517
+Which two powers fought the Hundred Years' War?|England and France|Spain and Portugal|France and Austria|England and Scotland
+Which Norse explorer is believed to have reached North America around the year 1000?|Leif Erikson|Erik the Red|Harald Hardrada|Ragnar Lothbrok
+The merchant traveller Marco Polo came from which city?|Venice|Genoa|Florence|Lisbon
+In which year did Martin Luther post his Ninety-five Theses?|1517|1417|1492|1617
+Who was the father of Queen Elizabeth I of England?|Henry VIII|Henry VII|Edward VI|James I
+How many wives did Henry VIII have?|6|4|5|8
+In which year did England defeat the Spanish Armada?|1588|1488|1605|1666
+In which year did the Mayflower reach North America?|1620|1492|1607|1776
+In which year did the American Civil War begin?|1861|1776|1812|1865
+From which country did the United States buy the Louisiana Territory in 1803?|France|Spain|Britain|Mexico
+In which year did the Cuban Missile Crisis take place?|1962|1959|1968|1973
+On which ship did Charles Darwin sail to the Galápagos?|HMS Beagle|HMS Endeavour|HMS Victory|HMS Bounty
+King Hammurabi, known for his law code, ruled which city?|Babylon|Athens|Thebes|Persepolis
+The Great Pyramid of Giza was built for which pharaoh?|Khufu|Tutankhamun|Ramesses II|Akhenaten
+Who led the 1922 discovery of Tutankhamun's tomb?|Howard Carter|Flinders Petrie|Arthur Evans|Heinrich Schliemann
+Which volcano destroyed Pompeii in AD 79?|Vesuvius|Etna|Stromboli|Santorini
+Which two city-states were the main rivals in the Peloponnesian War?|Athens and Sparta|Athens and Troy|Sparta and Thebes|Corinth and Rome
+Which Mughal emperor built the Taj Mahal?|Shah Jahan|Akbar|Babur|Aurangzeb
+Which country was the first to give women the right to vote in national elections, in 1893?|New Zealand|Finland|United States|Britain
+In which year did the Wall Street Crash trigger the Great Depression?|1929|1919|1933|1939
+The D-Day landings of 1944 took place on the coast of which French region?|Normandy|Brittany|Provence|Aquitaine
+In which year was Pearl Harbor attacked?|1941|1939|1942|1944
+In which year was the United Nations founded?|1945|1919|1939|1955
+In which year did the Soviet Union dissolve?|1991|1989|1985|1993
+In which year did Nelson Mandela become President of South Africa?|1994|1990|1984|1999
+Who was assassinated on the Ides of March in 44 BC?|Julius Caesar|Augustus|Mark Antony|Cicero
+Which philosopher tutored Alexander the Great?|Aristotle|Plato|Socrates|Pythagoras
+In which country did the Industrial Revolution begin?|Britain|Germany|France|United States
+Who was the first woman to win a Nobel Prize?|Marie Curie|Florence Nightingale|Rosalind Franklin|Jane Addams
+In which year did the First World War begin?|1914|1912|1916|1918
+In which year did the Russian Revolution overthrow the tsar?|1917|1905|1921|1914
+Who was the last active pharaoh of Ptolemaic Egypt?|Cleopatra VII|Nefertiti|Hatshepsut|Ramesses III
+In which Italian city did the Renaissance first flourish?|Florence|Naples|Turin|Palermo
+# Space & Flight
+Which is the largest planet in our solar system?|Jupiter|Saturn|Neptune|Uranus
+Which planet is closest to the Sun?|Mercury|Venus|Mars|Earth
+Which is the hottest planet in our solar system?|Venus|Mercury|Mars|Jupiter
+Which planet rotates tipped over on its side?|Uranus|Neptune|Saturn|Mars
+Who was the first human to travel into space?|Yuri Gagarin|Alan Shepard|John Glenn|Neil Armstrong
+Which mission first landed humans on the Moon?|Apollo 11|Apollo 8|Apollo 13|Gemini 7
+In which year did humans first walk on the Moon?|1969|1965|1971|1961
+What was the first artificial satellite to orbit Earth?|Sputnik 1|Explorer 1|Telstar|Vostok 1
+Who was the first woman in space?|Valentina Tereshkova|Sally Ride|Svetlana Savitskaya|Mae Jemison
+What is the largest moon in the solar system?|Ganymede|Titan|Callisto|Europa
+Titan is a moon of which planet?|Saturn|Jupiter|Neptune|Uranus
+What are the names of the two moons of Mars?|Phobos and Deimos|Io and Europa|Titan and Rhea|Oberon and Miranda
+On which planet is Olympus Mons, the tallest known volcano in the solar system?|Mars|Venus|Earth|Mercury
+The Great Red Spot is a giant storm on which planet?|Jupiter|Saturn|Mars|Neptune
+In which year was Pluto reclassified as a dwarf planet?|2006|1996|2001|2012
+About how often does Halley's Comet return to the inner solar system?|Every 76 years|Every 12 years|Every 33 years|Every 150 years
+The main asteroid belt lies between which two planets?|Mars and Jupiter|Earth and Mars|Jupiter and Saturn|Venus and Earth
+Roughly how long does the International Space Station take to orbit Earth once?|90 minutes|24 hours|6 hours|12 minutes
+Which spacecraft is the most distant human-made object from Earth?|Voyager 1|Pioneer 10|New Horizons|Cassini
+Which of these planets has no moons?|Mercury|Mars|Neptune|Uranus
+About how long does sunlight take to reach Earth?|8 minutes|8 seconds|1 hour|1 day
+What is the name of the galaxy that contains our solar system?|Milky Way|Andromeda|Triangulum|Sombrero
+What is the nearest star to our Sun?|Proxima Centauri|Sirius|Betelgeuse|Vega
+What is a day on Mars called?|A sol|A cycle|A lune|A span
+Which star is commonly known as the North Star?|Polaris|Sirius|Vega|Arcturus
+Which animal was the first to orbit Earth, in 1957?|Laika the dog|Ham the chimpanzee|Félicette the cat|Albert the monkey
+Which was the last Apollo mission to land people on the Moon?|Apollo 17|Apollo 13|Apollo 15|Apollo 20
+During a solar eclipse, what passes between the Sun and Earth?|The Moon|Venus|Earth's shadow|Mercury
+In which year did the Wright brothers make their first powered flight?|1903|1893|1909|1914
+Near which North Carolina town did the Wright brothers first fly?|Kitty Hawk|Dayton|Roanoke|Charleston
+Who made the first solo nonstop flight across the Atlantic, in 1927?|Charles Lindbergh|Amelia Earhart|Howard Hughes|Wiley Post
+Who was the first woman to fly solo across the Atlantic?|Amelia Earhart|Bessie Coleman|Amy Johnson|Jacqueline Cochran
+Who was the first pilot to break the sound barrier in level flight?|Chuck Yeager|Scott Crossfield|Neil Armstrong|John Glenn
+The supersonic airliner Concorde was built by Britain and which other country?|France|Germany|United States|Italy
+What color is an aircraft's black box flight recorder?|Orange|Black|Yellow|White
+Which of these is NOT one of the four forces of flight?|Torque|Lift|Drag|Thrust
+Which control surfaces mainly roll an aircraft left or right?|Ailerons|Elevators|Rudder|Flaps
+Which control surface mainly controls an aircraft's yaw?|Rudder|Ailerons|Elevators|Spoilers
+What does Mach 1 represent?|The speed of sound|The speed of light|1,000 km per hour|Escape velocity
+In the NATO phonetic alphabet, which word stands for the letter T?|Tango|Tiger|Tommy|Tempo
+In the NATO phonetic alphabet, which word stands for the letter F?|Foxtrot|Falcon|Freddie|Flight
+The distress call Mayday comes from a phrase in which language?|French|Spanish|Latin|Dutch
+A speed of one knot equals one what per hour?|Nautical mile|Kilometer|Statute mile|League
+Which brothers launched the first crewed hot air balloon flight in 1783?|Montgolfier|Wright|Lumière|Grimm
+The airport code ORD belongs to an airport in which city?|Chicago|Orlando|Portland|Oslo
+The airport code LHR belongs to which airport?|London Heathrow|Lahore|Los Angeles|Lisbon
+What color is the navigation light on an aircraft's left wingtip?|Red|Green|White|Blue
+Which instrument tells pilots their height above sea level?|Altimeter|Tachometer|Barograph|Anemometer
+What are the upturned tips on many airliner wings called?|Winglets|Slats|Spoilers|Fairings
+Which planet has the most prominent ring system?|Saturn|Jupiter|Uranus|Neptune
+# Food & Drink
+What is the main ingredient in guacamole?|Avocado|Tomatillo|Green pepper|Cucumber
+What is the main ingredient in hummus?|Chickpeas|Lentils|White beans|Peas
+Tofu is made from which plant?|Soybeans|Rice|Chickpeas|Wheat
+Saffron comes from which type of flower?|Crocus|Tulip|Orchid|Marigold
+Paella originated in which country?|Spain|Portugal|Italy|Mexico
+Kimchi is a staple of which country's cuisine?|Korea|Japan|Vietnam|Thailand
+Traditional mozzarella is made from the milk of which animal?|Water buffalo|Goat|Sheep|Camel
+Tequila is made from which plant?|Blue agave|Prickly pear|Sugarcane|Aloe vera
+Japanese sake is brewed from which grain?|Rice|Barley|Wheat|Millet
+Earl Grey tea is flavored with oil from which fruit?|Bergamot|Lemon|Grapefruit|Lime
+Which herb is the main ingredient in classic pesto alla Genovese?|Basil|Parsley|Oregano|Mint
+The name of which Italian dessert means "pick me up"?|Tiramisu|Panna cotta|Cannoli|Zabaglione
+Pho is a noodle soup from which country?|Vietnam|Thailand|China|Malaysia
+Poutine, made of fries, cheese curds and gravy, comes from which country?|Canada|Belgium|Ireland|United States
+Haggis is a traditional dish of which country?|Scotland|Wales|Norway|Ireland
+Which vegetable gives borscht its deep red color?|Beetroot|Red cabbage|Tomato|Red pepper
+Gazpacho is a soup best known for being served how?|Cold|Flaming|Frozen|In a bread bowl
+Which type of rice is traditionally used for risotto?|Arborio|Basmati|Jasmine|Wild rice
+What does the Scoville scale measure?|Chili heat|Sugar content|Acidity|Alcohol strength
+Vanilla pods come from which kind of plant?|Orchid|Vine cactus|Palm|Lily
+Chocolate is made from the seeds of which tree?|Cacao|Carob|Kola|Coffee
+Botanically, peanuts belong to which group?|Legumes|Tree nuts|Roots|Grains
+Cheddar cheese takes its name from a village in which country?|England|Ireland|France|Netherlands
+Gouda cheese comes from which country?|Netherlands|Belgium|Denmark|Switzerland
+Manchego cheese is made from the milk of which animal?|Sheep|Cow|Goat|Buffalo
+What is ghee?|Clarified butter|Fermented yogurt|Rice flour|Palm sugar
+Miso paste is made mainly by fermenting what?|Soybeans|Rice bran|Seaweed|Fish
+The Caesar salad was created in which country?|Mexico|Italy|United States|Greece
+Which three toppings define a classic pizza Margherita?|Tomato, mozzarella, basil|Tomato, ham, mushroom|Tomato, garlic, oregano|Mozzarella, anchovy, olive
+In cooking, what does "al dente" literally mean?|To the tooth|To the bite|Lightly done|Of the day
+Calamari is a dish made from which animal?|Squid|Octopus|Cuttlefish|Eel
+Escargot is a French dish of what?|Snails|Frogs' legs|Mussels|Duck liver
+Gin gets its main flavor from which berries?|Juniper|Elderberry|Blackcurrant|Sloe
+Rum is distilled from products of which plant?|Sugarcane|Agave|Corn|Potato
+Matcha is a powdered form of what?|Green tea|Seaweed|Wasabi|Pistachio
+Port wine comes from which country?|Portugal|Spain|France|Italy
+Sherry comes from the area around which Spanish city?|Jerez|Seville|Valencia|Bilbao
+Which fish is an ingredient in traditional Worcestershire sauce?|Anchovy|Sardine|Mackerel|Tuna
+Marzipan is made mainly from sugar and which nut?|Almond|Hazelnut|Pistachio|Walnut
+Tahini is a paste made from which seeds?|Sesame|Sunflower|Poppy|Pumpkin
+Which savory taste is often called the fifth basic taste?|Umami|Tannin|Piquant|Mellow
+The Granny Smith apple originated in which country?|Australia|England|United States|New Zealand
+The dessert pavlova is named after a famous what?|Ballerina|Opera singer|Queen|Painter
+In Japanese cuisine, what does the word "sushi" actually refer to?|Vinegared rice|Raw fish|Seaweed|Soy sauce
+Which spice is made from the dried inner bark of a tree?|Cinnamon|Nutmeg|Clove|Cardamom
+A caffè Americano is espresso with added what?|Hot water|Steamed milk|Cream|Chocolate
+Sauerkraut is made by fermenting which vegetable?|Cabbage|Cucumber|Turnip|Onion
+Halloumi cheese is most closely associated with which island?|Cyprus|Crete|Sardinia|Malta
+Which mother sauce is made from milk thickened with a butter and flour roux?|Béchamel|Hollandaise|Velouté|Espagnole
+Prunes are dried what?|Plums|Grapes|Figs|Dates
+# Arts & Literature
+Who painted the Mona Lisa?|Leonardo da Vinci|Raphael|Michelangelo|Titian
+Which museum is home to the Mona Lisa?|The Louvre|The Uffizi|The Prado|The British Museum
+Who painted The Starry Night?|Vincent van Gogh|Claude Monet|Paul Cézanne|Paul Gauguin
+Who painted The Scream?|Edvard Munch|Gustav Klimt|Egon Schiele|Henri Matisse
+Who painted the ceiling of the Sistine Chapel?|Michelangelo|Raphael|Leonardo da Vinci|Caravaggio
+Who painted Guernica?|Pablo Picasso|Salvador Dalí|Joan Miró|Francisco Goya
+Which artist painted the melting clocks of The Persistence of Memory?|Salvador Dalí|René Magritte|Max Ernst|Marc Chagall
+Who painted Girl with a Pearl Earring?|Johannes Vermeer|Rembrandt|Frans Hals|Jan van Eyck
+Who painted The Night Watch?|Rembrandt|Vermeer|Rubens|Van Dyck
+Who painted The Birth of Venus?|Sandro Botticelli|Titian|Raphael|Giotto
+Who sculpted The Thinker?|Auguste Rodin|Donatello|Bernini|Henry Moore
+The woodblock print The Great Wave off Kanagawa is by which artist?|Hokusai|Hiroshige|Utamaro|Kusama
+Which movement took its name from Monet's painting Impression, Sunrise?|Impressionism|Expressionism|Cubism|Surrealism
+Which painter is most associated with pointillism?|Georges Seurat|Edgar Degas|Édouard Manet|Henri Rousseau
+Which architect designed the Sagrada Família in Barcelona?|Antoni Gaudí|Le Corbusier|Santiago Calatrava|Oscar Niemeyer
+Which architect designed the house Fallingwater?|Frank Lloyd Wright|Louis Sullivan|Frank Gehry|Mies van der Rohe
+Which country gave the Statue of Liberty to the United States?|France|Britain|Spain|Netherlands
+A fresco is painted onto what?|Wet plaster|Stretched canvas|Wood panel|Glass
+Who wrote Pride and Prejudice?|Jane Austen|Charlotte Brontë|George Eliot|Mary Shelley
+Who wrote Nineteen Eighty-Four?|George Orwell|Aldous Huxley|Ray Bradbury|H. G. Wells
+Who wrote To Kill a Mockingbird?|Harper Lee|Truman Capote|John Steinbeck|Flannery O'Connor
+Which novel opens with the line "Call me Ishmael"?|Moby-Dick|Treasure Island|Robinson Crusoe|Heart of Darkness
+Who wrote Don Quixote?|Miguel de Cervantes|Lope de Vega|Dante Alighieri|Giovanni Boccaccio
+Who wrote War and Peace?|Leo Tolstoy|Fyodor Dostoevsky|Anton Chekhov|Ivan Turgenev
+Who wrote Crime and Punishment?|Fyodor Dostoevsky|Leo Tolstoy|Nikolai Gogol|Alexander Pushkin
+Which ancient poet is credited with The Odyssey?|Homer|Virgil|Ovid|Sophocles
+Who wrote The Divine Comedy?|Dante Alighieri|Petrarch|Virgil|Machiavelli
+In which Italian city is Romeo and Juliet set?|Verona|Venice|Padua|Mantua
+Shakespeare's Hamlet is prince of which country?|Denmark|Norway|Scotland|Sweden
+Who wrote Frankenstein?|Mary Shelley|Bram Stoker|Edgar Allan Poe|Ann Radcliffe
+Who wrote Dracula?|Bram Stoker|Mary Shelley|Oscar Wilde|Robert Louis Stevenson
+Who created the detective Sherlock Holmes?|Arthur Conan Doyle|Agatha Christie|Wilkie Collins|Dorothy L. Sayers
+Who wrote The Great Gatsby?|F. Scott Fitzgerald|Ernest Hemingway|William Faulkner|John Dos Passos
+Who wrote One Hundred Years of Solitude?|Gabriel García Márquez|Jorge Luis Borges|Isabel Allende|Pablo Neruda
+Who wrote Les Misérables?|Victor Hugo|Alexandre Dumas|Émile Zola|Gustave Flaubert
+The Little Prince was written by which author, who was also an aviator?|Antoine de Saint-Exupéry|Jules Verne|Albert Camus|Marcel Proust
+Who wrote Jane Eyre?|Charlotte Brontë|Emily Brontë|Jane Austen|Elizabeth Gaskell
+Who wrote Wuthering Heights?|Emily Brontë|Charlotte Brontë|Anne Brontë|Thomas Hardy
+Agatha Christie's detective Hercule Poirot is from which country?|Belgium|France|Switzerland|England
+How many syllables are in a traditional haiku?|17|14|12|21
+How many lines are in a sonnet?|14|12|10|16
+In Franz Kafka's The Metamorphosis, Gregor Samsa wakes up transformed into what?|A giant insect|A wolf|A statue|A bird
+Mark Twain was the pen name of which writer?|Samuel Clemens|William Porter|Charles Dodgson|Eric Blair
+Who captains the submarine Nautilus in Twenty Thousand Leagues Under the Seas?|Captain Nemo|Captain Ahab|Captain Flint|Captain Hook
+Who wrote The Canterbury Tales?|Geoffrey Chaucer|John Milton|William Langland|Edmund Spenser
+Who wrote Gulliver's Travels?|Jonathan Swift|Daniel Defoe|Henry Fielding|Samuel Johnson
+How many symphonies did Beethoven complete?|9|5|7|12
+Who composed The Four Seasons?|Antonio Vivaldi|Johann Sebastian Bach|George Frideric Handel|Joseph Haydn
+Who composed the ballet Swan Lake?|Pyotr Tchaikovsky|Igor Stravinsky|Sergei Prokofiev|Frédéric Chopin
+Who composed the opera Carmen?|Georges Bizet|Giuseppe Verdi|Giacomo Puccini|Gioachino Rossini
+# Animals
+What is the fastest land animal?|Cheetah|Pronghorn|Lion|Greyhound
+What is the largest animal ever known to have lived?|Blue whale|African elephant|Sperm whale|Whale shark
+What is the tallest living land animal?|Giraffe|Elephant|Ostrich|Moose
+Which bird reaches the highest speed, in a hunting dive?|Peregrine falcon|Golden eagle|Common swift|Osprey
+What is the largest living bird?|Ostrich|Emu|Albatross|Condor
+Which are the only mammals capable of true powered flight?|Bats|Flying squirrels|Sugar gliders|Colugos
+What is a group of lions called?|Pride|Pack|Herd|Troop
+What is a group of crows called?|Murder|Parliament|Gaggle|Colony
+What is a baby kangaroo called?|Joey|Kit|Cub|Calf
+How many hearts does an octopus have?|3|1|2|8
+How many legs does a spider have?|8|6|10|12
+What is the largest living reptile?|Saltwater crocodile|Komodo dragon|Green anaconda|Leatherback turtle
+What is the largest species of cat?|Tiger|Lion|Jaguar|Leopard
+What color is a polar bear's skin?|Black|White|Pink|Grey
+What do koalas mainly eat?|Eucalyptus leaves|Bamboo|Acacia bark|Fig leaves
+Which of these mammals lays eggs?|Platypus|Koala|Armadillo|Sloth
+What is a group of owls called?|Parliament|Murder|Flock|Watch
+What is the largest fish in the world?|Whale shark|Great white shark|Ocean sunfish|Manta ray
+A shark's skeleton is made of what?|Cartilage|Bone|Chitin|Keratin
+Wild penguins live almost entirely in which hemisphere?|Southern|Northern|Eastern|Western
+Which birds can fly backwards under their own power?|Hummingbirds|Kingfishers|Swallows|Finches
+What does a camel store in its hump?|Fat|Water|Milk|Air
+How many neck vertebrae does a giraffe have?|7|14|21|28
+What are young frogs called?|Tadpoles|Nymphs|Larvae|Fry
+What is the heaviest species of snake?|Green anaconda|King cobra|Reticulated python|Boa constrictor
+The Komodo dragon is native to which country?|Indonesia|Philippines|Australia|Malaysia
+Lemurs are native only to which island?|Madagascar|Borneo|Sri Lanka|Tasmania
+The flightless kiwi bird is native to which country?|New Zealand|Australia|Fiji|Chile
+The extinct dodo lived on which island?|Mauritius|Madagascar|Zanzibar|Tasmania
+A narwhal's tusk is actually an overgrown what?|Tooth|Horn|Bone spur|Fin ray
+Rhino horn is made mostly of which protein?|Keratin|Collagen|Elastin|Chitin
+In which animals do the males carry the developing young in a pouch?|Seahorses|Penguins|Frogs|Kangaroos
+Flamingos get their pink color from what?|Pigments in their food|Sunlight|Their blood showing through|Minerals in mud
+A mule is the offspring of a horse and a what?|Donkey|Zebra|Pony|Camel
+What is the largest living rodent?|Capybara|Beaver|Porcupine|Nutria
+Which bird has the longest wingspan?|Wandering albatross|Andean condor|Bald eagle|Mute swan
+Which bird makes the longest yearly migration?|Arctic tern|Barn swallow|Canada goose|White stork
+How many compartments does a cow's stomach have?|4|2|3|6
+What is a female fox called?|Vixen|Doe|Sow|Hen
+What is a young swan called?|Cygnet|Gosling|Duckling|Squab
+Which is the only mammal covered in scales?|Pangolin|Armadillo|Echidna|Aardvark
+The orca, or killer whale, is the largest member of which family?|Dolphins|Sharks|Seals|Baleen whales
+Which land mammal has the longest pregnancy?|Elephant|Giraffe|Rhinoceros|Horse
+What is a male bee called?|Drone|Worker|Buck|Cob
+An animal that eats both plants and animals is called what?|Omnivore|Herbivore|Carnivore|Detritivore
+Koalas, kangaroos and wombats all belong to which group of mammals?|Marsupials|Monotremes|Rodents|Primates
+Which is the only big cat that normally lives in social groups?|Lion|Tiger|Leopard|Jaguar
+A horse's height is traditionally measured in what unit?|Hands|Spans|Cubits|Feet
+What is a baby deer called?|Fawn|Foal|Kid|Lamb
+The axolotl, a salamander that keeps its gills for life, is native to which country?|Mexico|Japan|Brazil|Peru
+# Sports & Games
+How many players does each soccer team have on the pitch?|11|9|10|12
+Which country hosted and won the first FIFA World Cup in 1930?|Uruguay|Brazil|Italy|Argentina
+How many rings are on the Olympic flag?|5|4|6|7
+How long is a marathon?|42.195 km|40 km|45 km|38.5 km
+Who invented basketball?|James Naismith|Abner Doubleday|Walter Camp|William Morgan
+How high is a regulation basketball hoop above the floor?|10 feet|8 feet|9 feet|12 feet
+Which Grand Slam tennis tournament is played on clay?|French Open|Wimbledon|US Open|Australian Open
+In tennis, what does the word "love" mean?|Zero|A tie|Advantage|A serve that clips the net
+How many holes are in a standard round of golf?|18|9|12|21
+In golf, what is a score of one under par on a hole called?|Birdie|Eagle|Bogey|Albatross
+How many innings are in a regulation baseball game?|9|7|10|12
+How many players are on the field for one side in rugby union?|15|11|13|16
+What color jersey does the overall leader of the Tour de France wear?|Yellow|Green|Polka dot|White
+In which city were the first modern Olympic Games held in 1896?|Athens|Paris|London|Rome
+How many squares are on a chessboard?|64|48|81|100
+Which chess piece moves in an L shape?|Knight|Bishop|Rook|King
+What is a perfect score in ten-pin bowling?|300|200|250|500
+What is the highest possible score with three darts?|180|150|170|200
+What is the maximum break in snooker without a free ball?|147|155|140|167
+How many players does a volleyball team have on court?|6|5|7|8
+How many events make up a decathlon?|10|7|8|12
+Which three sports make up a standard triathlon?|Swimming, cycling, running|Swimming, rowing, running|Running, cycling, shooting|Skiing, cycling, running
+Judo originated in which country?|Japan|China|Korea|Brazil
+Taekwondo originated in which country?|Korea|Japan|Thailand|Vietnam
+How many points is the letter Q worth in English Scrabble?|10|8|5|12
+How many letter tiles are in a standard English Scrabble set?|100|98|120|144
+On a standard die, what do opposite faces always add up to?|7|6|5|8
+How many cards are in a standard deck, not counting jokers?|52|48|54|56
+What is the highest-ranking hand in standard poker?|Royal flush|Four of a kind|Straight flush|Full house
+How many tiles are in a standard double-six domino set?|28|21|32|36
+The Rubik's Cube was invented by an architect from which country?|Hungary|Poland|Germany|Czechoslovakia
+Tetris was created in which country?|Soviet Union|Japan|United States|Finland
+How long is an Olympic swimming pool?|50 meters|25 meters|100 meters|75 meters
+How many seconds is the NBA shot clock?|24|30|35|20
+How many points is a touchdown worth in American football, before the extra point?|6|7|5|3
+Which two sports are combined in biathlon?|Cross-country skiing and rifle shooting|Running and swimming|Cycling and running|Skating and archery
+How many gold medals did Jesse Owens win at the 1936 Berlin Olympics?|4|2|3|5
+Sprinter Usain Bolt represented which country?|Jamaica|Bahamas|Trinidad and Tobago|United States
+Who has won the most Olympic gold medals of all time?|Michael Phelps|Carl Lewis|Mark Spitz|Larisa Latynina
+Which boxer was born Cassius Clay?|Muhammad Ali|Joe Frazier|Sugar Ray Leonard|George Foreman
+Which gymnast scored the first perfect 10 at the Olympics, in 1976?|Nadia Comăneci|Olga Korbut|Mary Lou Retton|Larisa Latynina
+Who ran the first recorded mile in under four minutes, in 1954?|Roger Bannister|Sebastian Coe|Jim Ryun|Emil Zátopek
+The Ashes is a cricket series between Australia and which country?|England|India|South Africa|New Zealand
+The All Blacks are the national rugby team of which country?|New Zealand|South Africa|Australia|Fiji
+What is a period of play in polo called?|Chukka|Inning|Set|End
+What does the winner of the Masters golf tournament traditionally receive?|A green jacket|A silver claret jug|A gold putter|A red blazer
+Which sport awards the Stanley Cup?|Ice hockey|Lacrosse|Basketball|Curling
+In chess, which piece is involved in castling along with the king?|Rook|Bishop|Queen|Knight
+What is the object hit back and forth in badminton called?|Shuttlecock|Puck|Wiffle|Quoit
+How many points make up the board in backgammon?|24|12|18|36
+# Movies & Music
+What was Walt Disney's first feature-length animated film?|Snow White and the Seven Dwarfs|Pinocchio|Fantasia|Bambi
+Which film features the line "Here's looking at you, kid"?|Casablanca|Gone with the Wind|The Maltese Falcon|Citizen Kane
+Who directed Jaws?|Steven Spielberg|George Lucas|Francis Ford Coppola|Martin Scorsese
+Who directed Psycho?|Alfred Hitchcock|Orson Welles|Billy Wilder|Stanley Kubrick
+What is the family name at the center of The Godfather?|Corleone|Soprano|Gambino|Montana
+In The Wizard of Oz, what is the name of Dorothy's dog?|Toto|Rex|Scout|Buddy
+Who composed the music for the Star Wars films of 1977 to 1983?|John Williams|Hans Zimmer|Ennio Morricone|Jerry Goldsmith
+In The Lion King, who is Simba's father?|Mufasa|Scar|Rafiki|Zazu
+Which author created the character James Bond?|Ian Fleming|John le Carré|Graham Greene|Len Deighton
+Which actor first played James Bond in the main film series?|Sean Connery|Roger Moore|George Lazenby|David Niven
+In Citizen Kane, what is the meaning behind the famous last word "Rosebud"?|A childhood sled|A lost love|A racehorse|A family estate
+In the 1933 film, which building does King Kong climb?|Empire State Building|Chrysler Building|Eiffel Tower|Statue of Liberty
+The Sound of Music is set mainly in which country?|Austria|Switzerland|Germany|Sweden
+What was the first feature-length film made entirely with computer animation?|Toy Story|Shrek|A Bug's Life|Tron
+Which director made Spirited Away and My Neighbor Totoro?|Hayao Miyazaki|Akira Kurosawa|Satoshi Kon|Makoto Shinkai
+The Hindi-language film industry known as Bollywood is based in which city?|Mumbai|Delhi|Kolkata|Chennai
+Which 1927 film is known as the first feature-length "talkie"?|The Jazz Singer|Metropolis|The General|Steamboat Willie
+In Back to the Future, what make of car is the time machine?|DeLorean|Pontiac|Mustang|Corvette
+In 2001: A Space Odyssey, what is the ship's computer called?|HAL 9000|Skynet|Mother|Deep Thought
+Who wrote the novel on which the film The Shining is based?|Stephen King|Peter Straub|Shirley Jackson|Dean Koontz
+Which silent film star was famous for his character the Tramp?|Charlie Chaplin|Buster Keaton|Harold Lloyd|Stan Laurel
+Which actress starred in Breakfast at Tiffany's?|Audrey Hepburn|Grace Kelly|Marilyn Monroe|Elizabeth Taylor
+Which film contains the line "Life is like a box of chocolates"?|Forrest Gump|Big|Rain Man|The Green Mile
+Who directed the 1997 film Titanic?|James Cameron|Ridley Scott|Peter Jackson|Ron Howard
+Which actor danced through puddles in Singin' in the Rain?|Gene Kelly|Fred Astaire|Bing Crosby|Frank Sinatra
+Which Beatle was the band's drummer?|Ringo Starr|George Harrison|Paul McCartney|John Lennon
+The Beatles formed in which English city?|Liverpool|Manchester|London|Birmingham
+Elvis Presley's home, Graceland, is in which city?|Memphis|Nashville|New Orleans|Tupelo
+Who was the lead singer of Queen?|Freddie Mercury|Brian May|Roger Taylor|David Bowie
+Which Michael Jackson album is the best-selling album of all time?|Thriller|Bad|Off the Wall|Dangerous
+Which songwriter won the Nobel Prize in Literature in 2016?|Bob Dylan|Leonard Cohen|Paul Simon|Joni Mitchell
+In which year was the Woodstock festival held?|1969|1965|1967|1972
+The pop group ABBA came from which country?|Sweden|Norway|Denmark|Netherlands
+Reggae legend Bob Marley came from which country?|Jamaica|Barbados|Trinidad and Tobago|Cuba
+Which city is known as the birthplace of jazz?|New Orleans|Chicago|Memphis|St. Louis
+Which instrument was jazz great Louis Armstrong best known for playing?|Trumpet|Saxophone|Piano|Clarinet
+How many strings does a standard guitar have?|6|4|5|8
+How many keys does a standard modern piano have?|88|76|84|96
+The saxophone belongs to which family of instruments?|Woodwind|Brass|Percussion|Strings
+In music, what does "forte" mean?|Loud|Fast|Soft|Slow
+In music, what does "a cappella" mean?|Sung without instruments|Sung very softly|Played at double speed|Performed by a soloist
+Which band recorded the album The Dark Side of the Moon?|Pink Floyd|Led Zeppelin|The Who|Genesis
+The grunge band Nirvana formed in which U.S. state?|Washington|California|Oregon|Texas
+Which singer is known as the Queen of Soul?|Aretha Franklin|Tina Turner|Diana Ross|Etta James
+Which country singer was nicknamed the Man in Black?|Johnny Cash|Willie Nelson|Hank Williams|Waylon Jennings
+Motown Records was founded in which city?|Detroit|Chicago|Philadelphia|Atlanta
+Mozart was born in which city?|Salzburg|Vienna|Prague|Munich
+The Hallelujah chorus comes from which work by Handel?|Messiah|Water Music|Saul|Solomon
+Which instrument traditionally sounds the note an orchestra tunes to?|Oboe|First violin|Flute|Piano
+The rock band U2 formed in which country?|Ireland|Scotland|England|Australia
+# Words & Language
+Which language has the most native speakers in the world?|Mandarin Chinese|English|Hindi|Spanish
+What is the official language of Brazil?|Portuguese|Spanish|French|English
+What does the Latin phrase "carpe diem" mean?|Seize the day|Buyer beware|Time flies|Know yourself
+What does the French phrase "déjà vu" literally mean?|Already seen|Seen again|Once more|Dream memory
+The initials RSVP come from a phrase in which language?|French|Latin|Italian|German
+What is a word that reads the same forwards and backwards?|Palindrome|Anagram|Acronym|Homonym
+What is a word formed by rearranging the letters of another word?|Anagram|Palindrome|Synonym|Pun
+What do you call a word that imitates a sound, like "buzz"?|Onomatopoeia|Alliteration|Hyperbole|Euphemism
+"Deafening silence" is an example of which figure of speech?|Oxymoron|Simile|Metaphor|Alliteration
+A comparison using "like" or "as" is called what?|Simile|Metaphor|Idiom|Irony
+What is a sentence that uses every letter of the alphabet called?|Pangram|Lipogram|Palindrome|Tautology
+A word blended from two others, like "brunch", is called what?|Portmanteau|Compound|Contraction|Acronym
+Which is the most commonly used letter in English?|E|A|T|S
+Which letter does not appear in the name of any U.S. state?|Q|X|Z|J
+What is the dot over a lowercase i or j called?|Tittle|Serif|Macron|Jot mark
+What is the symbol & called?|Ampersand|Asterisk|Tilde|Caret
+What is the first letter of the Greek alphabet?|Alpha|Beta|Omega|Gamma
+What is the last letter of the Greek alphabet?|Omega|Zeta|Psi|Sigma
+What is arachnophobia the fear of?|Spiders|Heights|Open spaces|Snakes
+What is acrophobia the fear of?|Heights|Spiders|Crowds|Darkness
+What is etymology the study of?|Word origins|Insects|Maps|Handwriting
+What is the hobby of stamp collecting called?|Philately|Numismatics|Cartography|Lepidoptery
+What is the study and collecting of coins called?|Numismatics|Philately|Heraldry|Horology
+In Roman numerals, what number does L stand for?|50|100|500|1,000
+In Roman numerals, what number does D stand for?|500|50|100|1,000
+What number is written as XIV in Roman numerals?|14|16|9|19
+In Morse code, which signal is three dots, three dashes, three dots?|SOS|OK|CQ|ABC
+Which constructed language was published by L. L. Zamenhof in 1887?|Esperanto|Volapük|Interlingua|Klingon
+The word "robot" comes from which language?|Czech|German|Russian|Greek
+The word "tsunami" comes from Japanese words meaning what?|Harbor wave|Great flood|Angry sea|Moving wall
+The word "kindergarten" comes from which language?|German|Dutch|Swedish|Danish
+The word "karaoke" comes from Japanese words meaning what?|Empty orchestra|Sing along|Loud night|Open microphone
+The word "quarantine" comes from an Italian word referring to how many days?|40|7|14|100
+The word "safari" comes from a Swahili word meaning what?|Journey|Hunt|Wilderness|Lion
+The word "algebra" comes from which language?|Arabic|Greek|Latin|Sanskrit
+The word "vaccine" comes from the Latin word for which animal?|Cow|Horse|Pig|Sheep
+The month of January is named after which Roman god?|Janus|Jupiter|Juno|Mars
+Thursday is named after which Norse god?|Thor|Odin|Tyr|Loki
+In the old Roman calendar, December was which month of the year?|Tenth|Twelfth|First|Eighth
+How many national languages does Switzerland have?|4|2|3|5
+How many official languages does the United Nations have?|6|4|5|8
+Which alphabet is used to write Russian?|Cyrillic|Latin|Glagolitic|Greek
+What is the Korean alphabet called?|Hangul|Kanji|Hanzi|Hiragana
+In which direction is Arabic written?|Right to left|Left to right|Top to bottom|Bottom to top
+Which script is most commonly used to write Hindi?|Devanagari|Gurmukhi|Tamil|Bengali
+What is the main language of Iran?|Persian|Arabic|Turkish|Urdu
+Which country has more living languages than any other, with over 800?|Papua New Guinea|India|Indonesia|Nigeria
+The piano's full name, pianoforte, means what in Italian?|Soft-loud|Small harp|Black-white|Hammer strings
+What do the letters "e.g." stand for in Latin?|Exempli gratia|Et generalia|Ex gratia|Exempla generis
+What is the correct term for a word that means the opposite of another?|Antonym|Synonym|Homophone|Eponym
+</script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'trivia.';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- storage (never throws) ----------
+  function load(k, d) { try { var v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
+
+  // ---------- question bank ----------
+  var QUESTIONS = [], CATS = [];
+  (function parse() {
+    var cat = '';
+    $('bank').textContent.split('\n').forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      if (line.charAt(0) === '#') { cat = line.slice(1).trim(); CATS.push(cat); return; }
+      var p = line.split('|');
+      if (p.length !== 5) return;
+      QUESTIONS.push({ id: QUESTIONS.length, cat: cat, q: p[0], a: p[1], opts: p.slice(1) });
+    });
+  })();
+
+  // ---------- state ----------
+  var prefs = load('prefs', {});
+  var mode = prefs.mode === 'haul' ? 'haul' : 'hop';
+  var category = CATS.indexOf(prefs.cat) >= 0 ? prefs.cat : '';
+  var clock = [0, 10, 20].indexOf(prefs.clock) >= 0 ? prefs.clock : 20;
+  var sound = load('sound', false) === true;
+  var best = load('best', {});
+  var seen = load('seen', []);
+  if (!Array.isArray(seen)) seen = [];
+  var seenSet = {};
+  seen.forEach(function (i) { seenSet[i] = true; });
+
+  var HOP_LEN = 10, LIVES = 3;
+  var run = null;      // current game
+  var raf = 0, lastT = 0;
+
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  // ---------- sound ----------
+  var actx = null;
+  function tone(freq, dur, type, when, vol) {
+    if (!sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      var t = actx.currentTime + (when || 0);
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function sfxRight(streak) { var b = 520 + Math.min(streak, 6) * 40; tone(b, 0.12, 'triangle'); tone(b * 1.5, 0.18, 'triangle', 0.09); }
+  function sfxWrong() { tone(200, 0.22, 'sawtooth', 0, 0.07); tone(150, 0.28, 'sawtooth', 0.12, 0.07); }
+  function sfxEnd() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.2, 'triangle', i * 0.11); }); }
+
+  // ---------- menu ----------
+  function show(id) {
+    ['menu', 'play', 'results'].forEach(function (s) { $(s).hidden = s !== id; });
+    $('btnQuit').hidden = id !== 'play';
+    window.scrollTo(0, 0);
+  }
+  function bestKey(m) { return m; }
+  function renderMenu() {
+    document.querySelectorAll('.mode').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
+    document.querySelectorAll('#cats .chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.cat === category)); });
+    document.querySelectorAll('[data-time]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.time === clock)); });
+    $('bestHop').textContent = best.hop ? 'Best ' + fmt(best.hop) + ' ft' : 'No flights yet';
+    $('bestHaul').textContent = best.haul ? 'Best ' + fmt(best.haul) + ' ft' : 'No flights yet';
+    $('btnSound').textContent = sound ? 'Sound on' : 'Sound off';
+    $('btnSound').setAttribute('aria-pressed', String(sound));
+    $('fine').textContent = QUESTIONS.length + ' questions on board. Works with no connection. Keys 1 to 4 answer on a keyboard.';
+  }
+  function buildCats() {
+    var box = $('cats');
+    [''].concat(CATS).forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'chip'; b.dataset.cat = c; b.textContent = c || 'All routes';
+      b.addEventListener('click', function () { category = c; savePrefs(); renderMenu(); });
+      box.appendChild(b);
+    });
+  }
+  function savePrefs() { save('prefs', { mode: mode, cat: category, clock: clock }); }
+
+  // ---------- picking questions ----------
+  function buildDeck() {
+    var pool = QUESTIONS.filter(function (q) { return !category || q.cat === category; });
+    var fresh = pool.filter(function (q) { return !seenSet[q.id]; });
+    if (fresh.length === 0) {
+      // Everything on this route has been asked: start the route over.
+      pool.forEach(function (q) { delete seenSet[q.id]; });
+      fresh = pool.slice();
+    }
+    // Unseen questions always come first; repeats only fill in behind them.
+    var stale = pool.filter(function (q) { return seenSet[q.id]; });
+    return shuffle(fresh).concat(shuffle(stale));
+  }
+  function markSeen(q) {
+    seenSet[q.id] = true;
+    save('seen', Object.keys(seenSet).map(Number));
+  }
+
+  // ---------- game ----------
+  function start() {
+    var deck = buildDeck();
+    run = {
+      mode: mode, deck: deck, i: -1, score: 0, streak: 0, bestStreak: 0,
+      correct: 0, asked: 0, lives: LIVES, missed: [], answered: true, timeLeft: 0, auto: 0,
+      total: mode === 'hop' ? Math.min(HOP_LEN, deck.length) : deck.length
+    };
+    $('lblProg').textContent = mode === 'hop' ? 'Question' : 'Engines';
+    $('gProg').hidden = mode !== 'hop';
+    $('lives').hidden = mode !== 'haul';
+    $('path').hidden = mode !== 'hop';
+    $('timer').classList.toggle('off', clock === 0);
+    show('play');
+    next();
+  }
+  function mult() { return 1 + Math.min(run.streak, 4) * 0.25; }
+  function renderHud() {
+    $('gScore').textContent = fmt(run.score) + ' ft';
+    var m = mult();
+    $('gMult').textContent = '×' + (m % 1 ? m.toFixed(2).replace(/0$/, '') : m);
+    $('gStreak').classList.toggle('cold', run.streak === 0);
+    if (run.mode === 'hop') {
+      $('gProg').textContent = Math.min(run.i + 1, run.total) + '/' + run.total;
+      var pct = (run.asked / run.total) * 100;
+      $('pathDone').style.width = pct + '%';
+      $('pathPlane').style.left = pct + '%';
+    } else {
+      var h = '';
+      for (var k = 0; k < LIVES; k++) h += '<svg' + (k < run.lives ? '' : ' class="lost"') + '><use href="#plane"/></svg>';
+      $('lives').innerHTML = h;
+      $('lives').setAttribute('aria-label', run.lives + ' of ' + LIVES + ' engines left');
+    }
+  }
+  function next() {
+    clearTimeout(run.auto);
+    if (run.i + 1 >= run.total || (run.mode === 'haul' && run.lives <= 0)) return finish();
+    run.i++;
+    var q = run.deck[run.i];
+    run.q = q; run.answered = false; run.timeLeft = clock;
+    $('qCat').textContent = q.cat;
+    $('qText').textContent = q.q;
+    $('verdict').textContent = ''; $('verdict').className = 'verdict';
+    $('btnNext').hidden = true;
+    var box = $('answers'); box.innerHTML = '';
+    shuffle(q.opts.slice()).forEach(function (text, n) {
+      var b = document.createElement('button');
+      b.className = 'ans';
+      var k = document.createElement('kbd'); k.textContent = String(n + 1);
+      var s = document.createElement('span'); s.textContent = text;
+      b.appendChild(k); b.appendChild(s);
+      b.addEventListener('click', function () { answer(b, text); });
+      box.appendChild(b);
+    });
+    renderHud();
+    $('timer').classList.remove('low');
+    $('timerFill').style.transform = 'scaleX(1)';
+    if (clock) { lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
+  }
+  function tick(t) {
+    if (!run || run.answered) return;
+    if (lastT) run.timeLeft -= Math.min(0.25, (t - lastT) / 1000); // long gaps (hidden tab) do not eat the clock
+    lastT = t;
+    var f = Math.max(0, run.timeLeft / clock);
+    $('timerFill').style.transform = 'scaleX(' + f + ')';
+    $('timer').classList.toggle('low', run.timeLeft <= 5);
+    if (run.timeLeft <= 0) return answer(null, null);
+    raf = requestAnimationFrame(tick);
+  }
+  function answer(btn, text) {
+    if (!run || run.answered) return;
+    run.answered = true; run.asked++;
+    cancelAnimationFrame(raf);
+    var q = run.q, ok = text === q.a;
+    markSeen(q);
+    document.querySelectorAll('#answers .ans').forEach(function (b) {
+      b.disabled = true;
+      if (b.lastChild.textContent === q.a) b.classList.add('right');
+    });
+    var v = $('verdict');
+    if (ok) {
+      var gain = Math.round((100 + (clock ? 100 * Math.max(0, run.timeLeft) / clock : 0)) * mult());
+      run.score += gain; run.streak++; run.correct++;
+      run.bestStreak = Math.max(run.bestStreak, run.streak);
+      v.textContent = 'Correct. +' + fmt(gain) + ' ft' + (run.streak >= 2 ? ', ' + run.streak + ' in a row' : '');
+      v.className = 'verdict good';
+      sfxRight(run.streak);
+    } else {
+      if (btn) btn.classList.add('wrong');
+      run.streak = 0; run.lives--;
+      run.missed.push(q);
+      v.textContent = (btn ? 'Not quite.' : 'Out of time.') + ' The answer is ' + q.a + '.';
+      v.className = 'verdict bad';
+      sfxWrong();
+    }
+    renderHud();
+    var last = run.i + 1 >= run.total || (run.mode === 'haul' && run.lives <= 0);
+    var nb = $('btnNext');
+    nb.textContent = last ? 'See results' : 'Next';
+    nb.hidden = false;
+    if (ok && !last) run.auto = setTimeout(next, 1300);
+  }
+  function finish() {
+    clearTimeout(run.auto); cancelAnimationFrame(raf);
+    var k = bestKey(run.mode), prev = best[k] || 0, isBest = run.score > prev;
+    if (isBest) { best[k] = run.score; save('best', best); }
+    $('resScore').textContent = fmt(run.score);
+    $('resBadge').hidden = !isBest;
+    $('resCorrect').textContent = run.correct + '/' + run.asked;
+    $('resStreak').textContent = run.bestStreak;
+    $('resBest').textContent = fmt(best[k] || 0);
+    var line;
+    if (run.asked === 0) line = 'Flight cancelled before the first question.';
+    else if (run.mode === 'haul' && run.lives > 0 && run.asked === run.total) line = 'You answered every question on this route. Remarkable flying.';
+    else if (run.correct === run.asked) line = 'A flawless flight. Not a single miss.';
+    else if (run.correct / run.asked >= 0.7) line = 'Smooth flying, with only a little turbulence.';
+    else if (run.correct / run.asked >= 0.4) line = 'A bumpy ride, but you landed it.';
+    else line = 'Rough air today. The next flight will go better.';
+    $('resLine').textContent = line;
+    $('resKicker').textContent = (run.mode === 'hop' ? 'Short Hop' : 'Long Haul') + ' · ' + (category || 'All routes') + ' · landed';
+    var ul = $('missed'); ul.innerHTML = '';
+    run.missed.forEach(function (q) {
+      var li = document.createElement('li');
+      li.appendChild(document.createTextNode(q.q));
+      var b = document.createElement('b'); b.textContent = q.a; li.appendChild(b);
+      ul.appendChild(li);
+    });
+    $('missedWrap').hidden = run.missed.length === 0;
+    if (run.asked) sfxEnd();
+    run = null;
+    renderMenu();
+    show('results');
+  }
+
+  // ---------- wiring ----------
+  buildCats();
+  document.querySelectorAll('.mode').forEach(function (b) {
+    b.addEventListener('click', function () { mode = b.dataset.mode; savePrefs(); renderMenu(); });
+  });
+  document.querySelectorAll('[data-time]').forEach(function (b) {
+    b.addEventListener('click', function () { clock = +b.dataset.time; savePrefs(); renderMenu(); });
+  });
+  $('btnStart').addEventListener('click', start);
+  $('btnAgain').addEventListener('click', start);
+  $('btnMenu').addEventListener('click', function () { show('menu'); });
+  $('btnNext').addEventListener('click', function () { if (run && run.answered) next(); });
+  $('btnQuit').addEventListener('click', function () { if (run) finish(); });
+  $('btnSound').addEventListener('click', function () {
+    sound = !sound; save('sound', sound); renderMenu();
+    if (sound) tone(660, 0.12, 'triangle');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || !run || $('play').hidden) return;
+    if (!run.answered) {
+      var n = '1234'.indexOf(e.key);
+      if (n < 0) n = 'abcd'.indexOf(e.key.toLowerCase());
+      var btns = document.querySelectorAll('#answers .ans');
+      if (n >= 0 && btns[n]) { e.preventDefault(); btns[n].click(); }
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault(); next();
+    }
+  });
+  renderMenu();
+})();
+</script>
+</body>
+</html>
