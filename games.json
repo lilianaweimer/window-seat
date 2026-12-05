@@ -92,6 +92,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "trivia",
+      "title": "Tailwind",
+      "blurb": "Sky-high trivia. Answer fast and ride a tailwind streak.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "snake",
       "title": "Contrail",
       "blurb": "Steer a paper plane and don't cross your own growing contrail.",
