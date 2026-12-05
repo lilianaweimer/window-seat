@@ -57,6 +57,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "headwind",
+      "title": "Headwind",
+      "blurb": "Build weather stations to turn storms back from the runway.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "snake",
       "title": "Contrail",
       "blurb": "Steer a paper plane and don't cross your own growing contrail.",
