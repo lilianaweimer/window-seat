@@ -22,6 +22,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "jetstream",
+      "title": "Jetstream",
+      "blurb": "Swap balloons, kites and stars to chain matches across the sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
