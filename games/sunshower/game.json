@@ -1,0 +1,8 @@
+{
+  "title": "Sunshower",
+  "blurb": "Drop and merge the weather, from dewdrop to sun.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

@@ -1,6 +1,7 @@
 /* Window Seat service worker.
    Saves the launcher and every game listed in games.json so the whole site plays with no connection.
-   Adding a game never needs a change here: the list comes from games.json. */
+   Adding a game never needs a change here: the list comes from games.json,
+   which is generated from each games/<slug>/game.json by tools/build-games.mjs. */
 const CACHE = 'window-seat-v1';
 const SCOPE = self.registration.scope;
 const SHELL = [

@@ -1,0 +1,7 @@
+{
+  "title": "Holding Pattern",
+  "blurb": "Sudoku for cruising altitude, with a fresh puzzle every time.",
+  "icon": "icon.svg",
+  "files": ["icon.svg"],
+  "about": "sudoku with puzzles generated on the device, each with one solution, in four difficulties. Tap a square, then a number. Has pencil marks, mistake checking, undo and hints."
+}

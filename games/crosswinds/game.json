@@ -1,0 +1,8 @@
+{
+  "title": "Crosswinds",
+  "blurb": "Word search. Trace hidden words across a fresh grid.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

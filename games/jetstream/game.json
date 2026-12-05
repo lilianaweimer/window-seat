@@ -1,0 +1,9 @@
+{
+  "title": "Jetstream",
+  "blurb": "Swap balloons, kites and stars to chain matches across the sky.",
+  "about": "A match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

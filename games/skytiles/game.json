@@ -1,0 +1,9 @@
+{
+  "title": "Skytiles",
+  "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
+  "about": "Clear a stack of sky tiles by matching free pairs. A tile is free when nothing is on top of it and its left or right side is open. Six layouts, with hint, undo and shuffle, and every deal can be cleared.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

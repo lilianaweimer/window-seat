@@ -1,0 +1,8 @@
+{
+  "title": "Layover",
+  "blurb": "Link matching airports with routes that fill the whole sky.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}
