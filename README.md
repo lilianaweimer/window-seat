@@ -26,6 +26,7 @@ Live at https://lilianaweimer.github.io/window-seat/
 ## Games
 
 - **Cloudbreak** (`games/cloudbreak/`): aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
+- **Stratus** (`games/stratus/`): steer falling cloud tiles into full layers to clear them. Arrow keys or drag to move, tap or Up to turn, Space or a downward flick to drop. The game ends when the stack reaches the top.
 
 ## Running it locally
 
