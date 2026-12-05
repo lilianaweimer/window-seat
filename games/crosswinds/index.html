@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Word search. Trace hidden words across a fresh grid every time.">
+<meta name="theme-color" content="#101a3d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Crosswinds</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root {
+  color-scheme: dark;
+  --sky-deep: #101a3d; --sky-mid: #22306b; --panel: #18244f; --line: #2c3b7c;
+  --ink: #eef1ff; --ink-dim: #9aa6d6; --mint: #7ff0c8; --glow: #f2a56b;
+  --font-display: "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html, body { height: 100%; }
+body {
+  margin: 0; background: linear-gradient(180deg, var(--sky-deep) 55%, #1b2a66 100%) fixed var(--sky-deep); color: var(--ink); font: 15px/1.4 var(--font-body);
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.app {
+  min-height: 100%; max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.strip { display: flex; align-items: center; gap: 10px; }
+.back { color: var(--ink-dim); text-decoration: none; font-size: 22px; line-height: 1; padding: 6px 8px 8px 0; }
+.name { font: 700 19px var(--font-display); letter-spacing: .08em; text-transform: uppercase; margin: 0 auto 0 0; }
+.gauge { font: 700 15px var(--font-display); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.gauge b { color: var(--ink); }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+select, button {
+  font: 500 14px var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px; min-height: 38px; cursor: pointer;
+}
+select { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 4px; }
+button:hover, select:hover { border-color: var(--ink-dim); }
+button:focus-visible, select:focus-visible, .back:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+button.primary { background: var(--mint); color: #0b1535; border-color: var(--mint); font-weight: 700; }
+.boardwrap { display: flex; justify-content: center; }
+.board {
+  position: relative; width: min(100%, 58vh); width: min(100%, 58dvh); min-width: 240px; aspect-ratio: 1;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px;
+  touch-action: none; cursor: crosshair;
+}
+.cells { display: grid; width: 100%; height: 100%; position: relative; z-index: 1; pointer-events: none; }
+.cell { display: flex; align-items: center; justify-content: center; font: 700 1em var(--font-display); text-transform: uppercase; }
+.cell.anchor { color: var(--glow); }
+.cell.hint { animation: hint 1.6s ease-in-out; }
+@keyframes hint { 0%, 100% { transform: none; color: inherit; } 20%, 60% { transform: scale(1.7); color: var(--glow); } 40%, 80% { transform: scale(1.2); color: var(--glow); } }
+svg.trails { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); pointer-events: none; }
+svg.trails line { stroke-linecap: round; stroke-width: .74; opacity: .42; }
+svg.trails line.live { stroke: #eef1ff; opacity: .28; }
+.words { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; justify-content: center; }
+.words li {
+  font: 700 13px var(--font-display); letter-spacing: .06em; padding: 5px 10px; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.words li.found { color: var(--ink-dim); text-decoration: line-through; border-color: transparent; background: transparent; }
+.done { text-align: center; background: var(--panel); border: 1px solid var(--mint); border-radius: 14px; padding: 12px; }
+.done p { margin: 0 0 10px; }
+.done strong { font: 700 17px var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: var(--mint); display: block; }
+.tip { color: var(--ink-dim); font-size: 13px; text-align: center; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .cell.hint { animation: none; color: var(--glow); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="strip">
+    <a class="back" href="../../" aria-label="Back to all games">&#8249;</a>
+    <h1 class="name">Crosswinds</h1>
+    <span class="gauge"><b id="count">0/0</b></span>
+    <span class="gauge" id="time" aria-label="Time">0:00</span>
+  </div>
+  <div class="controls">
+    <select id="theme" aria-label="Theme"></select>
+    <select id="level" aria-label="Difficulty">
+      <option value="0">Easy</option>
+      <option value="1">Medium</option>
+      <option value="2">Hard</option>
+    </select>
+    <button id="hint" type="button">Hint</button>
+    <button id="new" type="button">New</button>
+  </div>
+  <div class="boardwrap">
+    <div class="board" id="board" role="application" aria-label="Word search grid. Drag across letters to mark a word.">
+      <svg class="trails" id="trails" aria-hidden="true"></svg>
+      <div class="cells" id="cells"></div>
+    </div>
+  </div>
+  <div class="done" id="done" hidden>
+    <p><strong>All found</strong><span id="doneText"></span></p>
+    <button class="primary" id="again" type="button">New puzzle</button>
+  </div>
+  <ul class="words" id="words" aria-label="Words to find"></ul>
+  <p class="tip" id="tip">Drag across the letters, or tap the first letter and then the last.</p>
+</div>
+<script>
+(function () {
+  "use strict";
+  var THEMES = {
+    "In the air": "AISLE WINDOW PILOT CABIN WING GATE RUNWAY TAXI TURBINE ALTITUDE CRUISE LANDING TAKEOFF TICKET SEAT TRAY CLOUD JETLAG LAYOVER LUGGAGE PASSPORT TERMINAL BOARDING HANGAR RADAR TOWER CREW SNACK PILLOW BLANKET HEADSET UPGRADE",
+    "Things that fly": "KITE BALLOON GLIDER BLIMP ROCKET DRONE COMET EAGLE BUTTERFLY BEE FRISBEE ARROW SEAPLANE JET BIPLANE HELICOPTER SHUTTLE DRAGONFLY MOTH BAT HAWK OWL SPARROW PELICAN CONDOR FIREFLY ZEPPELIN PARASAIL SATELLITE METEOR FALCON CONFETTI",
+    "Birds": "ALBATROSS CARDINAL CRANE DOVE EGRET FINCH GOOSE HERON IBIS JAY KESTREL LARK MAGPIE OSPREY PARROT PUFFIN QUAIL RAVEN ROBIN STORK SWALLOW SWIFT TERN THRUSH TOUCAN VULTURE WREN PIGEON PELICAN FALCON CONDOR HAWK",
+    "Destinations": "LISBON TOKYO PARIS CAIRO LIMA OSLO ROME DUBLIN SEOUL VIENNA PRAGUE ATHENS HAVANA NAIROBI SYDNEY DENVER BOSTON CHICAGO SEATTLE MADRID BERLIN ZURICH MUMBAI BANGKOK HANOI QUITO DAKAR TORONTO MONTREAL HONOLULU ISTANBUL REYKJAVIK",
+    "Animals": "OTTER BADGER FALCON GECKO HERON IGUANA JAGUAR KOALA LEMUR MOOSE NEWT OCELOT PANDA QUAIL RAVEN SLOTH TAPIR WALRUS ZEBRA BISON CAMEL DINGO EAGLE FERRET GIBBON HYENA LLAMA MARMOT NARWHAL OSPREY PUFFIN STOAT TOUCAN WOMBAT",
+    "Kitchen": "BASIL BUTTER CHEESE CUMIN DOUGH GARLIC GINGER HONEY LEMON MANGO NOODLE OLIVE PEPPER QUINOA RADISH SALSA TOMATO VANILLA WAFFLE YOGURT BAGEL CURRY FENNEL GRAVY PICKLE PRETZEL SAFFRON SPINACH TOFFEE WALNUT MUFFIN PAPRIKA",
+    "Outdoors": "CANYON MEADOW RIDGE GLACIER LAGOON SUMMIT VALLEY FOREST DESERT ISLAND RIVER BROOK CLIFF DUNE GEYSER HARBOR MARSH PRAIRIE TUNDRA VOLCANO CAVERN DELTA FJORD GROVE JUNGLE PLATEAU REEF SAVANNA TRAIL WETLAND BOULDER CREEK",
+    "Space": "COMET GALAXY NEBULA ORBIT PLANET PULSAR QUASAR ROCKET SATURN VENUS METEOR ECLIPSE COSMOS LUNAR SOLAR STAR MARS JUPITER NEPTUNE URANUS MERCURY PLUTO CRATER GRAVITY ROVER PROBE AURORA ZENITH EQUINOX PHOTON TITAN EUROPA",
+    "Music": "BANJO CELLO CHORD DRUM FLUTE GUITAR HARP MELODY OBOE PIANO RHYTHM TEMPO TROMBONE TUBA VIOLA VIOLIN BALLAD CHORUS DUET ENCORE FIDDLE GONG LYRIC OCTAVE OPERA QUARTET SONATA TREBLE UKULELE VERSE WALTZ CYMBAL",
+    "Around town": "BAKERY BRIDGE CAFE CINEMA DINER FERRY GARDEN HOTEL LIBRARY MARKET MUSEUM PARK PLAZA SCHOOL STADIUM STATION SUBWAY THEATER TRAM AVENUE ALLEY ARCADE BISTRO CHAPEL DEPOT FOUNTAIN GALLERY HARBOR KIOSK LAUNDRY PHARMACY TAVERN",
+    "Sky and weather": "BREEZE CLOUD DRIZZLE FOG FROST GALE HAIL HUMID MIST MONSOON RAINBOW SLEET SNOW STORM SUNNY THUNDER TORNADO TYPHOON WIND BLIZZARD CYCLONE DEW FLURRY GUST ICICLE OVERCAST SHOWER SQUALL THAW TWISTER ZEPHYR CHILLY",
+    "Sports": "ARCHERY BOWLING CRICKET CYCLING DIVING FENCING GOLF HOCKEY JUDO KARATE LACROSSE POLO ROWING RUGBY SAILING SKIING SOCCER SURFING TENNIS BOXING CURLING DARTS HURDLES JAVELIN KAYAK MARATHON RELAY SPRINT SQUASH VAULT YOGA SKATING",
+    "Colors": "AMBER AZURE BEIGE CORAL CRIMSON CYAN EMERALD FUCHSIA GOLD INDIGO IVORY JADE KHAKI LILAC MAGENTA MAROON MAUVE NAVY OCHRE OLIVE ORANGE PEACH PURPLE RUBY SCARLET SIENNA SILVER TEAL TURQUOISE VIOLET YELLOW BRONZE"
+  };
+  var LEVELS = [
+    { size: 8, words: 7, dirs: [[0, 1], [1, 0]] },
+    { size: 10, words: 10, dirs: [[0, 1], [1, 0], [1, 1], [-1, 1]] },
+    { size: 12, words: 13, dirs: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]] }
+  ];
+  var ALL = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+  var FILL = "EEEEEEEEEEEEAAAAAAAAAIIIIIIIIOOOOOOOONNNNNNRRRRRRTTTTTTLLLLSSSSUUUUDDDDGGGBBCCMMPPFFHHVVWWYYKJXQZ";
+  // Letter runs we never want to appear by accident in the random fill (stored shifted by one letter).
+  var AVOID = "GVDL TIJU DVOU DPDL EJDL QJTT UXBU TMVU XIPSF CJUDI OB[J SBQF LJMM EBNO IFMM QPSO BOVT BOBM UJUT GBH".split(" ").map(function (w) {
+    return w.replace(/./g, function (c) { return c === "[" ? "Z" : String.fromCharCode(c.charCodeAt(0) - 1); });
+  });
+  var COLORS = ["#7ff0c8", "#f2a56b", "#8fb8ff", "#f59ac0", "#f6e27a", "#b79cff", "#7fd8f0"];
+  var KEY = "crosswinds-";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var board = $("board"), cellsEl = $("cells"), trails = $("trails"), wordsEl = $("words");
+  var themeSel = $("theme"), levelSel = $("level");
+  var grid, size, placed, found, cellEls, startedAt, elapsed, ticking, timer, solved;
+  var drag = null, anchor = null, liveLine = null, hiddenAt = 0;
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(KEY + k); localStorage.setItem(KEY + k, v); } catch (e) { return null; } }
+  function rand(n) { return Math.floor(Math.random() * n); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rand(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function pickWords(level) {
+    var pool;
+    if (themeSel.value === "*") { pool = []; Object.keys(THEMES).forEach(function (k) { pool = pool.concat(THEMES[k].split(" ")); }); }
+    else pool = THEMES[themeSel.value].split(" ");
+    pool = shuffle(pool.filter(function (w, i, a) { return w.length <= level.size && a.indexOf(w) === i; }));
+    var out = [];
+    for (var i = 0; i < pool.length && out.length < level.words; i++) {
+      var w = pool[i], rev = w.split("").reverse().join("");
+      var clash = out.some(function (o) { return o.indexOf(w) >= 0 || w.indexOf(o) >= 0 || o.indexOf(rev) >= 0 || rev.indexOf(o) >= 0; });
+      if (!clash) out.push(w);
+    }
+    return out.sort(function (a, b) { return b.length - a.length; });
+  }
+
+  function tryBuild(words, level) {
+    var n = level.size, g = [], r, c, i;
+    for (r = 0; r < n; r++) { g.push([]); for (c = 0; c < n; c++) g[r].push(""); }
+    var spots = [];
+    for (var w = 0; w < words.length; w++) {
+      var word = words[w], ok = false;
+      for (var t = 0; t < 300 && !ok; t++) {
+        var d = level.dirs[rand(level.dirs.length)];
+        var r0 = rand(n), c0 = rand(n), r1 = r0 + d[0] * (word.length - 1), c1 = c0 + d[1] * (word.length - 1);
+        if (r1 < 0 || r1 >= n || c1 < 0 || c1 >= n) continue;
+        ok = true;
+        for (i = 0; i < word.length; i++) { var ch = g[r0 + d[0] * i][c0 + d[1] * i]; if (ch && ch !== word[i]) { ok = false; break; } }
+        if (ok) { for (i = 0; i < word.length; i++) g[r0 + d[0] * i][c0 + d[1] * i] = word[i]; spots.push({ word: word, r: r0, c: c0, dr: d[0], dc: d[1] }); }
+      }
+      if (!ok) return null;
+    }
+    for (var f = 0; f < 40; f++) {
+      var full = g.map(function (row) { return row.map(function (ch) { return ch || FILL[rand(FILL.length)]; }); });
+      if (clean(full, words)) return { grid: full, spots: spots };
+    }
+    return null;
+  }
+
+  // Every list word must appear exactly once, and no unwanted letter runs anywhere.
+  function clean(g, words) {
+    var n = g.length, lines = [], r, c, s;
+    ALL.forEach(function (d) {
+      for (r = 0; r < n; r++) for (c = 0; c < n; c++) {
+        var pr = r - d[0], pc = c - d[1];
+        if (pr >= 0 && pr < n && pc >= 0 && pc < n) continue; // only start lines at an edge
+        s = ""; var rr = r, cc = c;
+        while (rr >= 0 && rr < n && cc >= 0 && cc < n) { s += g[rr][cc]; rr += d[0]; cc += d[1]; }
+        if (s.length > 2) lines.push(s);
+      }
+    });
+    var text = lines.join("|");
+    for (var i = 0; i < AVOID.length; i++) if (text.indexOf(AVOID[i]) >= 0) return false;
+    for (i = 0; i < words.length; i++) { var a = text.indexOf(words[i]); if (a < 0 || text.indexOf(words[i], a + 1) >= 0) return false; }
+    return true;
+  }
+
+  function newPuzzle() {
+    var level = LEVELS[+levelSel.value], built = null, words;
+    for (var t = 0; t < 200 && !built; t++) { words = pickWords(level); built = tryBuild(words, level); }
+    if (!built) return;
+    grid = built.grid; size = level.size; placed = built.spots; found = {}; solved = false;
+    anchor = null; drag = null; elapsed = 0; ticking = false; clearInterval(timer);
+    $("time").textContent = "0:00"; $("done").hidden = true; $("tip").hidden = false;
+    cellsEl.style.gridTemplateColumns = "repeat(" + size + ", 1fr)";
+    cellsEl.style.gridTemplateRows = "repeat(" + size + ", 1fr)";
+    cellsEl.textContent = ""; cellEls = [];
+    for (var r = 0; r < size; r++) for (var c = 0; c < size; c++) {
+      var el = document.createElement("div"); el.className = "cell"; el.textContent = grid[r][c]; cellsEl.appendChild(el); cellEls.push(el);
+    }
+    trails.setAttribute("viewBox", "0 0 " + size + " " + size); trails.textContent = ""; liveLine = null;
+    wordsEl.textContent = "";
+    placed.slice().sort(function (a, b) { return a.word < b.word ? -1 : 1; }).forEach(function (p) {
+      var li = document.createElement("li"); li.textContent = p.word; li.id = "w-" + p.word; wordsEl.appendChild(li);
+    });
+    fit(); count();
+  }
+
+  function fit() { if (size) cellsEl.style.fontSize = Math.max(11, Math.floor(cellsEl.clientWidth / size * 0.56)) + "px"; }
+  function count() { $("count").textContent = Object.keys(found).length + "/" + placed.length; }
+  function fmt(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function startClock() {
+    if (ticking || solved) return; ticking = true; startedAt = Date.now() - elapsed * 1000;
+    timer = setInterval(tick, 1000);
+  }
+  function tick() { if (!ticking || hiddenAt) return; elapsed = Math.floor((Date.now() - startedAt) / 1000); $("time").textContent = fmt(elapsed); }
+  // Time spent with the page hidden (locked phone, other tab) does not count.
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { if (!hiddenAt) hiddenAt = Date.now(); }
+    else if (hiddenAt) { if (ticking) startedAt += Date.now() - hiddenAt; hiddenAt = 0; tick(); }
+  });
+
+  function line(a, b, color, cls) {
+    var l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    setLine(l, a, b); if (color) l.setAttribute("stroke", color); if (cls) l.setAttribute("class", cls);
+    trails.appendChild(l); return l;
+  }
+  function setLine(l, a, b) { l.setAttribute("x1", a.c + .5); l.setAttribute("y1", a.r + .5); l.setAttribute("x2", b.c + .5); l.setAttribute("y2", b.r + .5); }
+
+  function cellAt(e) {
+    var box = cellsEl.getBoundingClientRect();
+    var c = Math.floor((e.clientX - box.left) / box.width * size), r = Math.floor((e.clientY - box.top) / box.height * size);
+    return { r: Math.max(0, Math.min(size - 1, r)), c: Math.max(0, Math.min(size - 1, c)) };
+  }
+  // Snap the end of a drag onto the nearest of the eight straight directions from the start cell.
+  function snap(a, b) {
+    var dr = b.r - a.r, dc = b.c - a.c; if (!dr && !dc) return { r: a.r, c: a.c };
+    var k = Math.round(Math.atan2(dr, dc) / (Math.PI / 4)), sr = [0, 1, 1, 1, 0, -1, -1, -1][(k + 8) % 8], sc = [1, 1, 0, -1, -1, -1, 0, 1][(k + 8) % 8];
+    var len = Math.max(Math.abs(dr), Math.abs(dc));
+    while (len > 0 && (a.r + sr * len < 0 || a.r + sr * len >= size || a.c + sc * len < 0 || a.c + sc * len >= size)) len--;
+    return { r: a.r + sr * len, c: a.c + sc * len };
+  }
+  function clearAnchor() { if (anchor) cellEls[anchor.r * size + anchor.c].classList.remove("anchor"); anchor = null; }
+
+  function attempt(a, b) {
+    var hit = null;
+    placed.forEach(function (p) {
+      if (found[p.word]) return;
+      var er = p.r + p.dr * (p.word.length - 1), ec = p.c + p.dc * (p.word.length - 1);
+      if ((p.r === a.r && p.c === a.c && er === b.r && ec === b.c) || (p.r === b.r && p.c === b.c && er === a.r && ec === a.c)) hit = p;
+    });
+    if (!hit) return;
+    found[hit.word] = true;
+    line(a, b, COLORS[(Object.keys(found).length - 1) % COLORS.length]);
+    $("w-" + hit.word).className = "found"; count();
+    if (Object.keys(found).length === placed.length) finish();
+  }
+
+  function finish() {
+    tick(); solved = true; ticking = false; clearInterval(timer);
+    var k = "best" + levelSel.value, best = +store(k) || 0, text = "Time " + fmt(elapsed) + ". ";
+    if (!best || elapsed < best) { store(k, String(elapsed)); text += best ? "New best for this size!" : "First time on this size."; }
+    else text += "Best " + fmt(best) + ".";
+    var n = (+store("solved") || 0) + 1; store("solved", String(n));
+    $("doneText").textContent = text + " Puzzles solved: " + n + ".";
+    $("done").hidden = false; $("tip").hidden = true;
+  }
+
+  board.addEventListener("pointerdown", function (e) {
+    if (solved || e.button > 0) return; e.preventDefault();
+    try { board.setPointerCapture(e.pointerId); } catch (err) {}
+    startClock();
+    var cell = cellAt(e);
+    drag = { start: anchor || cell, from: cell, tapped: !!anchor, id: e.pointerId };
+    drag.end = snap(drag.start, cell);
+    liveLine = line(drag.start, drag.end, null, "live");
+  });
+  board.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var cell = cellAt(e);
+    // Once the finger slides off the cell it landed on, a tap-tap selection becomes a fresh drag.
+    if (drag.tapped && (cell.r !== drag.from.r || cell.c !== drag.from.c)) { drag.tapped = false; drag.start = drag.from; clearAnchor(); }
+    drag.end = snap(drag.start, cell); setLine(liveLine, drag.start, drag.end);
+  });
+  function release(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var a = drag.start, b = drag.end, wasTap = drag.tapped; drag = null;
+    if (liveLine) { liveLine.remove(); liveLine = null; }
+    if (e.type === "pointercancel") { clearAnchor(); return; }
+    if (a.r === b.r && a.c === b.c) {
+      if (wasTap) clearAnchor(); else { anchor = a; cellEls[a.r * size + a.c].classList.add("anchor"); }
+      return;
+    }
+    clearAnchor(); attempt(a, b);
+  }
+  board.addEventListener("pointerup", release);
+  board.addEventListener("pointercancel", release);
+
+  $("hint").addEventListener("click", function () {
+    var left = placed.filter(function (p) { return !found[p.word]; }); if (!left.length) return;
+    var p = left[rand(left.length)], el = cellEls[p.r * size + p.c];
+    el.classList.remove("hint"); void el.offsetWidth; el.classList.add("hint");
+    setTimeout(function () { el.classList.remove("hint"); }, 1700);
+  });
+  $("new").addEventListener("click", newPuzzle);
+  $("again").addEventListener("click", newPuzzle);
+  themeSel.addEventListener("change", function () { store("theme", themeSel.value); newPuzzle(); });
+  levelSel.addEventListener("change", function () { store("level", levelSel.value); newPuzzle(); });
+  window.addEventListener("resize", fit);
+
+  var opt = document.createElement("option"); opt.value = "*"; opt.textContent = "Mixed bag"; themeSel.appendChild(opt);
+  Object.keys(THEMES).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = k; themeSel.appendChild(o); });
+  var st = store("theme"), sl = store("level");
+  if (st && (st === "*" || THEMES[st])) themeSel.value = st; else themeSel.value = "In the air";
+  if (sl && LEVELS[+sl]) levelSel.value = sl;
+  newPuzzle();
+})();
+</script>
+</body>
+</html>

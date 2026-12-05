@@ -99,6 +99,27 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "solitaire",
+      "title": "Red Eye",
+      "blurb": "Klondike, FreeCell and Spider solitaire for the overnight flight.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "crosswinds",
+      "title": "Crosswinds",
+      "blurb": "Word search. Trace hidden words across a fresh grid.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "skywriting",
+      "title": "Skywriting",
+      "blurb": "Guess the five-letter word in six tries. Unlimited rounds.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "snake",
       "title": "Contrail",
       "blurb": "Steer a paper plane and don't cross your own growing contrail.",
