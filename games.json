@@ -57,6 +57,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "headwind",
+      "title": "Headwind",
+      "blurb": "Build weather stations to turn storms back from the runway.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "puddlejumper",
       "title": "Puddle Jumper",
       "blurb": "Tap to climb and thread your plane through the cloud towers.",
