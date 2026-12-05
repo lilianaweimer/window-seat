@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16233f">
 <title>Flyway</title>
-<meta name="description" content="Flyway: trace the hidden flock of words that fills the whole sky, and find the flyway that crosses it. A themed word hunt that works offline.">
+<meta name="description" content="Flyway: trace the hidden theme words that fill the whole sky, and find the flyway that crosses it. A themed word hunt that works offline.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root {
@@ -144,7 +144,7 @@ h1 span { color: var(--amber); }
   </header>
 
   <div class="clue">
-    <div class="text"><small id="clueLabel">Flock 1</small><b id="clueText"></b></div>
+    <div class="text"><small id="clueLabel">Flight 1</small><b id="clueText"></b></div>
     <div class="count"><b id="countText">0/0</b><small>found</small></div>
   </div>
 
@@ -158,9 +158,9 @@ h1 span { color: var(--amber); }
   <div class="chips" id="chips" aria-label="Words found"></div>
 
   <div class="actions">
-    <button class="btn" id="listBtn">Flocks</button>
+    <button class="btn" id="listBtn">Flights</button>
     <button class="btn" id="hintBtn"><span id="hintLabel">Hint</span> <span class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></span></button>
-    <button class="btn primary" id="nextBtn" hidden>Next flock</button>
+    <button class="btn primary" id="nextBtn" hidden>Next flight</button>
   </div>
 </div>
 
@@ -168,10 +168,10 @@ h1 span { color: var(--amber); }
   <div class="card">
     <h2 id="helpTitle">How to play</h2>
     <ul>
-      <li>Every letter on the board belongs to exactly one hidden word. The clue at the top tells you what the <b>flock</b> of words has in common.</li>
+      <li>Every letter on the board belongs to exactly one hidden word. The clue at the top tells you what the <b>theme words</b> have in common.</li>
       <li><b>Trace a word</b> by dragging from letter to letter in any direction, diagonals included. Or tap letters one at a time, then tap the last letter again to enter the word.</li>
       <li>One special answer, the <b>flyway</b>, crosses the whole board from one edge to the opposite edge and names the theme. It can be more than one word.</li>
-      <li>Stuck? Any other real word of four letters or more fills one pip. Three pips buy a <b>hint</b> that circles the letters of a flock word. A second hint on the same word marks where it starts.</li>
+      <li>Stuck? Any other real word of four letters or more fills one pip. Three pips buy a <b>hint</b> that circles the letters of a theme word. A second hint on the same word marks where it starts.</li>
     </ul>
     <p>The puzzle is solved when every letter is used.</p>
     <div class="row"><button class="btn primary" id="helpClose">Got it</button></div>
@@ -180,7 +180,7 @@ h1 span { color: var(--amber); }
 
 <div class="sheet" id="listSheet" role="dialog" aria-modal="true" aria-labelledby="listTitle">
   <div class="card">
-    <h2 id="listTitle">Flocks</h2>
+    <h2 id="listTitle">Flights</h2>
     <p id="listSummary"></p>
     <div class="list" id="list"></div>
     <div class="row"><button class="btn" id="listClose">Close</button></div>
@@ -189,11 +189,11 @@ h1 span { color: var(--amber); }
 
 <div class="sheet" id="winSheet" role="dialog" aria-modal="true" aria-labelledby="winTitle">
   <div class="card">
-    <h2 id="winTitle">Flock complete</h2>
+    <h2 id="winTitle">Flight complete</h2>
     <p id="winText"></p>
     <div class="row">
       <button class="btn" id="winStay">See the board</button>
-      <button class="btn primary" id="winNext">Next flock</button>
+      <button class="btn primary" id="winNext">Next flight</button>
     </div>
   </div>
 </div>
@@ -290,7 +290,7 @@ const WORDS_CODED = "0aardvark8s1back4us6es3ft3lone7s3ndon7ed7s3se5d5ment5s4h5ed
   }
 
   function renderAll(animateLast) {
-    $('clueLabel').textContent = 'Flock ' + (puzzle.index + 1) + ' of ' + PUZZLES.length;
+    $('clueLabel').textContent = 'Flight ' + (puzzle.index + 1) + ' of ' + PUZZLES.length;
     $('clueText').textContent = puzzle.clue;
     var g = $('ribbons');
     while (g.firstChild) g.removeChild(g.firstChild);
@@ -406,7 +406,7 @@ const WORDS_CODED = "0aardvark8s1back4us6es3ft3lone7s3ndon7ed7s3se5d5ment5s4h5ed
     sel = [];
     if (cells.length < 4) { renderTiles(); say(cells.length ? 'Words need at least four letters.' : '', 'warn'); return; }
 
-    // a flock word (or the flyway) traced over its own letters
+    // a theme word (or the flyway) traced over its own letters
     var hit = -1, wrongRoute = false;
     for (var k = 0; k < puzzle.words.length; k++) {
       if (isFound(k) || puzzle.words[k] !== word) continue;
@@ -426,26 +426,26 @@ const WORDS_CODED = "0aardvark8s1back4us6es3ft3lone7s3ndon7ed7s3se5d5ment5s4h5ed
       persist();
       renderAll(true);
       if (hit === 0) say('Flyway! ' + puzzle.flyway, 'fly');
-      else say(word + ' joins the flock.', 'good');
+      else say(word + ' is on theme!', 'good');
       if (done) setTimeout(showWin, 750);
       return;
     }
     renderTiles();
-    if (wrongRoute) { say(word + ' is in the flock, but along different letters.', 'warn'); return; }
+    if (wrongRoute) { say(word + ' is a theme word, but along different letters.', 'warn'); return; }
     if (prog.extra.indexOf(word) >= 0) { say('Already counted ' + word + '.', 'warn'); return; }
     if (!inDict(word)) { say(word + ' is not in the word list.', 'warn'); return; }
     prog.extra.push(word);
     prog.meter++;
     persist();
     renderHint();
-    say(prog.meter >= HINT_COST ? word + ' is not in the flock. Hint ready!' : word + ' is not in the flock, but it fills a pip.', '');
+    say(prog.meter >= HINT_COST ? word + ' is off theme. Hint ready!' : word + ' is off theme, but it fills a pip.', '');
   }
 
   function useHint() {
     if (solved()) return;
     if (prog.meter < HINT_COST) {
       var need = HINT_COST - prog.meter;
-      say('Find ' + need + ' more word' + (need === 1 ? '' : 's') + ' outside the flock to earn a hint.', 'warn');
+      say('Find ' + need + ' more word' + (need === 1 ? '' : 's') + ' that are off theme to earn a hint.', 'warn');
       return;
     }
     if (prog.hintWord >= 0 && prog.hintLevel === 2) { say('Trace the circled word first. It starts at the glowing letter.', 'warn'); return; }
@@ -457,7 +457,7 @@ const WORDS_CODED = "0aardvark8s1back4us6es3ft3lone7s3ndon7ed7s3se5d5ment5s4h5ed
       for (var k = 1; k < puzzle.words.length; k++) if (!isFound(k)) open.push(k);
       prog.hintWord = open.length ? open[Math.floor(Math.random() * open.length)] : 0;
       prog.hintLevel = 1;
-      say('Circled letters make one ' + (prog.hintWord === 0 ? 'answer: the flyway.' : 'flock word.'), '');
+      say('Circled letters make one ' + (prog.hintWord === 0 ? 'answer: the flyway.' : 'theme word.'), '');
     }
     prog.meter -= HINT_COST;
     prog.hints++;
@@ -620,7 +620,7 @@ const WORDS_CODED = "0aardvark8s1back4us6es3ft3lone7s3ndon7ed7s3se5d5ment5s4h5ed
       });
       host.appendChild(b);
     });
-    $('listSummary').textContent = doneCount + ' of ' + PUZZLES.length + ' solved. Pick a solved flock again to replay it on a fresh board.';
+    $('listSummary').textContent = doneCount + ' of ' + PUZZLES.length + ' solved. Pick a solved flight again to replay it on a fresh board.';
     openSheet($('listSheet'), current);
     if (current) current.scrollIntoView({ block: 'center' });
   }

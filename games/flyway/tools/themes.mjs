@@ -1,4 +1,4 @@
-// Flyway puzzle themes. Each line: clue | flyway (the spanning answer) | pool of flock words.
+// Flyway puzzle themes. Each line: clue | flyway (the spanning answer) | pool of theme words.
 // build.mjs picks a subset of the pool that fills the 6x8 board exactly together with the flyway.
 export const THEMES = `
 Heading south for the winter | MIGRATORY BIRDS | GOOSE SWALLOW CRANE STORK TERN PLOVER WARBLER SWIFT ROBIN HERON PELICAN SANDPIPER ORIOLE MARTIN CUCKOO GODWIT
