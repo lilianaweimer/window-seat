@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b2a">
+<title>Layover</title>
+<meta name="description" content="Layover: link every pair of airports with a flight route and cover the whole sky. A route-drawing puzzle that works offline.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #0d1b2a;
+  --bg-2: #15304a;
+  --panel: #1a3149;
+  --line: #2b4a68;
+  --ink: #eaf3fb;
+  --ink-dim: #93adc4;
+  --amber: #ffb454;
+  --mint: #6fe3c1;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(120% 80% at 50% 0%, var(--bg-2), var(--bg) 70%) fixed, var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  overscroll-behavior: none;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+.app { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.back, .btn {
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 44px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none;
+}
+.back { color: var(--ink-dim); font-weight: 500; }
+.back:hover, .back:focus-visible { color: var(--ink); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--mint); border-color: var(--mint); color: #05241b; }
+.btn.icon { width: 44px; padding: 0; font-size: 18px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+h1 { margin: 0; font-size: 20px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 800; }
+h1 span { color: var(--amber); }
+.nav { width: 100%; display: flex; gap: 8px; align-items: stretch; }
+.nav .where { flex: 1; flex-direction: column; gap: 0; line-height: 1.2; padding: 4px 10px; }
+.nav .where small { color: var(--ink-dim); font-weight: 500; font-size: 12px; }
+.bar { width: 100%; display: flex; gap: 8px; }
+.gauge {
+  flex: 1 1 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 5px 10px; display: flex; flex-direction: column; line-height: 1.15;
+}
+.gauge small { color: var(--ink-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.gauge b { font-size: 19px; font-variant-numeric: tabular-nums; }
+#board { display: block; border-radius: 14px; touch-action: none; cursor: pointer; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+.actions { width: 100%; display: flex; gap: 8px; }
+.actions .btn { flex: 1; }
+.tip { color: var(--ink-dim); font-size: 13px; text-align: center; margin: 0; min-height: 1.3em; }
+.tip.warn { color: var(--amber); }
+.sheet {
+  position: fixed; inset: 0; background: rgba(6,14,24,.78); display: none; align-items: center; justify-content: center;
+  padding: 16px; z-index: 10;
+}
+.sheet.open { display: flex; }
+.card {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: 100%; max-width: 440px;
+  max-height: 100%; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.card h2 { margin: 0 0 4px; font-size: 22px; }
+.card p { margin: 0 0 14px; color: var(--ink-dim); font-size: 15px; line-height: 1.4; }
+.card .row { display: flex; gap: 8px; }
+.card .row .btn { flex: 1; }
+.packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.packs button { flex-direction: column; gap: 0; padding: 6px 4px; line-height: 1.2; font-size: 13px; }
+.packs button small { color: var(--ink-dim); font-weight: 500; font-size: 11px; }
+.packs button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #1b1300; }
+.packs button[aria-pressed="true"] small { color: #4a3300; }
+.levels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 14px; }
+.levels button {
+  font: inherit; font-size: 14px; font-weight: 700; aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); cursor: pointer; padding: 0; position: relative;
+}
+.levels button.done { background: #1f5a4c; border-color: var(--mint); }
+.levels button.perfect { background: var(--mint); border-color: var(--mint); color: #05241b; }
+.levels button.cur { outline: 2px solid var(--amber); outline-offset: 1px; }
+.legend { font-size: 12px; color: var(--ink-dim); margin: -6px 0 12px; }
+.stars { font-size: 30px; letter-spacing: 4px; color: var(--amber); margin: 2px 0 8px; }
+@media (max-height: 620px) { .tip { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="back" href="../../" aria-label="Back to all games">&larr; Games</a>
+    <h1>Lay<span>over</span></h1>
+    <button class="btn icon" id="sound" aria-label="Sound on" aria-pressed="true">&#9835;</button>
+  </header>
+  <div class="nav">
+    <button class="btn icon" id="prev" aria-label="Previous level">&lsaquo;</button>
+    <button class="btn where" id="where" aria-haspopup="dialog"><span id="packName"></span><small id="levelName"></small></button>
+    <button class="btn icon" id="next" aria-label="Next level">&rsaquo;</button>
+  </div>
+  <div class="bar">
+    <div class="gauge"><small>Routes</small><b id="gRoutes">0/0</b></div>
+    <div class="gauge"><small>Sky covered</small><b id="gSky">0%</b></div>
+    <div class="gauge"><small>Moves</small><b id="gMoves">0</b></div>
+  </div>
+  <canvas id="board" width="300" height="300" role="img" aria-label="Puzzle board. Drag between matching airports to draw routes."></canvas>
+  <div class="actions">
+    <button class="btn" id="undo">Undo</button>
+    <button class="btn" id="reset">Clear</button>
+    <button class="btn" id="hint">Hint</button>
+  </div>
+  <p class="tip" id="tip">Drag from an airport to its twin. Routes can't cross, and every square of sky needs one.</p>
+</div>
+
+<div class="sheet" id="picker" role="dialog" aria-modal="true" aria-label="Choose a level">
+  <div class="card">
+    <h2>Departures</h2>
+    <p>Pick a trip length, then any flight.</p>
+    <div class="packs" id="packs"></div>
+    <div class="levels" id="levels"></div>
+    <div class="legend">Green is solved. Bright green is solved with one stroke per route and no hints.</div>
+    <div class="row"><button class="btn" id="pickClose">Close</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="win" role="dialog" aria-modal="true" aria-label="Level complete">
+  <div class="card" style="text-align:center">
+    <h2 id="winTitle">Cleared for landing</h2>
+    <div class="stars" id="winStars"></div>
+    <p id="winText"></p>
+    <div class="row">
+      <button class="btn" id="winAgain">Replay</button>
+      <button class="btn primary" id="winNext">Next flight</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var PACKS = [
+  { n: 5, name: 'Short hop' },
+  { n: 6, name: 'Regional' },
+  { n: 7, name: 'Cross-country' },
+  { n: 8, name: 'Overseas' },
+  { n: 9, name: 'Long haul' },
+  { n: 10, name: 'Round the world' }
+];
+var PER_PACK = 40;
+var COLORS = ['#ff5d6c', '#5aa2ff', '#ffd84d', '#5fe08f', '#ff9d42', '#b592ff', '#3fd6d9', '#ff8fd0', '#eaf3fb', '#c9a27a'];
+var LETTERS = 'ABCDEFGHIJ';
+var KEY = 'layover.';
+
+/* ---------- storage ---------- */
+function load(k, d) { try { var v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
+
+/* ---------- level generator ---------- */
+function rngFrom(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function neighbors(cell, n) {
+  var r = (cell / n) | 0, c = cell % n, out = [];
+  if (r > 0) out.push(cell - n);
+  if (r < n - 1) out.push(cell + n);
+  if (c > 0) out.push(cell - 1);
+  if (c < n - 1) out.push(cell + 1);
+  return out;
+}
+/* Start from one route per row (a full, valid cover) and let route ends steal
+   cells from neighbouring route ends. Every state is a valid solved board, and a
+   route is never allowed to run alongside itself, which keeps puzzles crisp. */
+function generate(n, seed) {
+  var rnd = rngFrom(seed), paths = [], owner = new Array(n * n), i, r, c;
+  var byCols = rnd() < 0.5;
+  for (r = 0; r < n; r++) {
+    var p = [];
+    for (c = 0; c < n; c++) { var cell = byCols ? c * n + r : r * n + c; p.push(cell); owner[cell] = r; }
+    paths.push(p);
+  }
+  var steps = n * n * 80;
+  for (i = 0; i < steps; i++) {
+    var a = (rnd() * n) | 0, pa = paths[a], atHead = rnd() < 0.5;
+    var end = atHead ? pa[pa.length - 1] : pa[0];
+    var nb = neighbors(end, n), opts = [], j;
+    for (j = 0; j < nb.length; j++) {
+      var t = nb[j], b = owner[t];
+      if (b === a) continue;
+      var pb = paths[b];
+      if (pb.length <= 3) continue;
+      if (pb[0] !== t && pb[pb.length - 1] !== t) continue;
+      var tn = neighbors(t, n), touch = 0, k;
+      for (k = 0; k < tn.length; k++) if (owner[tn[k]] === a) touch++;
+      if (touch !== 1) continue;
+      opts.push(t);
+    }
+    if (!opts.length) continue;
+    var take = opts[(rnd() * opts.length) | 0], from = paths[owner[take]];
+    if (from[0] === take) from.shift(); else from.pop();
+    if (atHead) pa.push(take); else pa.unshift(take);
+    owner[take] = a;
+  }
+  /* shuffle colours so the same letter doesn't always start in the same row */
+  for (i = paths.length - 1; i > 0; i--) { var s = (rnd() * (i + 1)) | 0, tmp = paths[i]; paths[i] = paths[s]; paths[s] = tmp; }
+  return { n: n, sol: paths };
+}
+
+/* ---------- state ---------- */
+var progress = load('progress', {});
+var soundOn = load('sound', true);
+var packI = 0, levelI = 0;
+var L = null;          // { n, sol }
+var endColor = null;   // cell -> colour index or -1
+var paths = [];        // per colour: list of cells, starting at an airport
+var moves = 0, hints = 0, undoStack = [];
+var drag = null, won = false, flight = null, pointer = null;
+
+var $ = function (id) { return document.getElementById(id); };
+var canvas = $('board'), ctx = canvas.getContext('2d');
+var size = 300, dpr = 1;
+
+function seedFor(p, l) { return PACKS[p].n * 100003 + l * 7919 + 17; }
+function progKey(p, l) { return PACKS[p].n + '-' + l; }
+
+function startLevel(p, l, restore) {
+  packI = p; levelI = l;
+  L = generate(PACKS[p].n, seedFor(p, l));
+  var n = L.n, i;
+  endColor = new Array(n * n).fill(-1);
+  for (i = 0; i < L.sol.length; i++) { endColor[L.sol[i][0]] = i; endColor[L.sol[i][L.sol[i].length - 1]] = i; }
+  paths = L.sol.map(function () { return []; });
+  moves = 0; hints = 0; undoStack = []; drag = null; won = false; flight = null;
+  if (restore && restore.p === p && restore.l === l && Array.isArray(restore.paths) && restore.paths.length === paths.length && validPaths(restore.paths)) {
+    paths = restore.paths; moves = restore.moves | 0; hints = restore.hints | 0;
+  }
+  $('win').classList.remove('open');
+  $('packName').textContent = PACKS[p].name + ' · ' + n + '×' + n;
+  $('levelName').textContent = 'Flight ' + (l + 1) + ' of ' + PER_PACK;
+  $('prev').disabled = p === 0 && l === 0;
+  $('next').disabled = p === PACKS.length - 1 && l === PER_PACK - 1;
+  setTip();
+  layout(); persist(); refresh();
+}
+function validPaths(ps) {
+  var n = L.n, seen = {}, i, j;
+  for (i = 0; i < ps.length; i++) {
+    var p = ps[i];
+    if (!Array.isArray(p)) return false;
+    for (j = 0; j < p.length; j++) {
+      var c = p[j];
+      if (typeof c !== 'number' || c < 0 || c >= n * n || seen[c]) return false;
+      seen[c] = 1;
+      if (j === 0 && endColor[c] !== i) return false;
+      if (j > 0 && neighbors(p[j - 1], n).indexOf(c) < 0) return false;
+      if (endColor[c] >= 0 && endColor[c] !== i) return false;
+    }
+  }
+  return true;
+}
+function persist() { save('current', { p: packI, l: levelI, paths: paths, moves: moves, hints: hints }); }
+
+function isComplete(i) { var p = paths[i]; return p.length > 1 && endColor[p[p.length - 1]] === i; }
+function stats() {
+  var n = L.n, covered = {}, cnt = 0, done = 0, i, j;
+  for (i = 0; i < endColor.length; i++) if (endColor[i] >= 0) { covered[i] = 1; cnt++; }
+  for (i = 0; i < paths.length; i++) {
+    if (isComplete(i)) done++;
+    for (j = 0; j < paths[i].length; j++) if (!covered[paths[i][j]]) { covered[paths[i][j]] = 1; cnt++; }
+  }
+  return { done: done, total: paths.length, covered: cnt, cells: n * n };
+}
+function setTip(text, warn) {
+  var t = $('tip');
+  t.textContent = text || 'Drag from an airport to its twin. Routes can\'t cross, and every square of sky needs one.';
+  t.classList.toggle('warn', !!warn);
+}
+function refresh() {
+  var s = stats();
+  $('gRoutes').textContent = s.done + '/' + s.total;
+  $('gSky').textContent = Math.floor(100 * s.covered / s.cells) + '%';
+  $('gMoves').textContent = moves;
+  $('undo').disabled = !undoStack.length || won;
+  $('hint').disabled = won;
+  draw();
+}
+
+/* ---------- drawing ---------- */
+function layout() {
+  var n = L.n;
+  var w = Math.min(document.documentElement.clientWidth - 20, 600);
+  var chrome = canvas.getBoundingClientRect().top + window.scrollY + 44 + 10 + ($('tip').offsetHeight ? $('tip').offsetHeight + 10 : 0) + 14;
+  var h = window.innerHeight - chrome;
+  size = Math.max(220, Math.floor(Math.min(w, Math.max(h, 220)) / n) * n);
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.style.width = size + 'px'; canvas.style.height = size + 'px';
+  canvas.width = Math.round(size * dpr); canvas.height = Math.round(size * dpr);
+  draw();
+}
+function center(cell, cs) { var n = L.n; return [(cell % n + 0.5) * cs, (((cell / n) | 0) + 0.5) * cs]; }
+function hexA(hex, a) {
+  var v = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (v >> 16) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')';
+}
+function draw() {
+  if (!L) return;
+  var n = L.n, cs = size / n, i, j, xy;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size, size);
+  ctx.fillStyle = '#10243a'; ctx.fillRect(0, 0, size, size);
+  /* tinted squares under each route */
+  for (i = 0; i < paths.length; i++) {
+    ctx.fillStyle = hexA(COLORS[i], isComplete(i) ? 0.24 : 0.13);
+    for (j = 0; j < paths[i].length; j++) {
+      var cell = paths[i][j];
+      ctx.fillRect((cell % n) * cs, ((cell / n) | 0) * cs, cs, cs);
+    }
+  }
+  /* grid */
+  ctx.strokeStyle = 'rgba(147,173,196,.22)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (i = 1; i < n; i++) {
+    var g = Math.round(i * cs) + 0.5;
+    ctx.moveTo(g, 0); ctx.lineTo(g, size); ctx.moveTo(0, g); ctx.lineTo(size, g);
+  }
+  ctx.stroke();
+  /* routes */
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (i = 0; i < paths.length; i++) {
+    var p = paths[i];
+    if (p.length < 2) continue;
+    ctx.beginPath();
+    for (j = 0; j < p.length; j++) { xy = center(p[j], cs); if (j) ctx.lineTo(xy[0], xy[1]); else ctx.moveTo(xy[0], xy[1]); }
+    ctx.strokeStyle = COLORS[i]; ctx.lineWidth = cs * 0.3; ctx.setLineDash([]); ctx.stroke();
+    ctx.strokeStyle = 'rgba(13,27,42,.45)'; ctx.lineWidth = Math.max(1.5, cs * 0.045);
+    ctx.setLineDash([cs * 0.14, cs * 0.16]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  /* airports */
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '800 ' + Math.round(cs * 0.36) + 'px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  for (i = 0; i < endColor.length; i++) {
+    var k = endColor[i];
+    if (k < 0) continue;
+    xy = center(i, cs);
+    if (isComplete(k)) {
+      ctx.beginPath(); ctx.arc(xy[0], xy[1], cs * 0.41, 0, 6.2832);
+      ctx.strokeStyle = hexA(COLORS[k], 0.55); ctx.lineWidth = Math.max(1.5, cs * 0.04); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(xy[0], xy[1], cs * 0.33, 0, 6.2832);
+    ctx.fillStyle = COLORS[k]; ctx.fill();
+    ctx.fillStyle = '#0d1b2a'; ctx.fillText(LETTERS[k], xy[0], xy[1] + cs * 0.02);
+  }
+  /* finger halo while drawing */
+  if (drag && pointer) {
+    ctx.beginPath(); ctx.arc(pointer[0], pointer[1], cs * 0.55, 0, 6.2832);
+    ctx.fillStyle = hexA(COLORS[drag.c], 0.22); ctx.fill();
+  }
+  /* planes flying the finished routes */
+  if (flight) {
+    for (i = 0; i < paths.length; i++) {
+      var q = paths[i], f = flight.t * (q.length - 1), a = Math.min(q.length - 2, Math.floor(f)), u = f - a;
+      var A = center(q[a], cs), B = center(q[a + 1], cs);
+      plane(A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, Math.atan2(B[1] - A[1], B[0] - A[0]), cs * 0.3);
+    }
+  }
+}
+function plane(x, y, ang, s) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.beginPath();
+  ctx.moveTo(s, 0); ctx.lineTo(-s * 0.8, -s * 0.75); ctx.lineTo(-s * 0.4, 0); ctx.lineTo(-s * 0.8, s * 0.75); ctx.closePath();
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0d1b2a'; ctx.lineWidth = Math.max(1, s * 0.12); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- sound ---------- */
+var ac = null;
+function beep(freq, dur, when, vol) {
+  if (!soundOn) return;
+  try {
+    if (!ac) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); }
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || 0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+
+/* ---------- drawing routes ---------- */
+function cellAt(ev) {
+  var r = canvas.getBoundingClientRect(), n = L.n, cs = r.width / n;
+  var x = ev.clientX - r.left, y = ev.clientY - r.top;
+  pointer = [x, y];
+  var c = Math.max(0, Math.min(n - 1, Math.floor(x / cs))), rr = Math.max(0, Math.min(n - 1, Math.floor(y / cs)));
+  return rr * n + c;
+}
+function ownerOf(cell) {
+  for (var i = 0; i < paths.length; i++) if (paths[i].indexOf(cell) >= 0) return i;
+  return -1;
+}
+function snapshot() { return { paths: paths.map(function (p) { return p.slice(); }), moves: moves, hints: hints }; }
+/* other routes are cut where the active one crosses them, and grow back if it retreats */
+function cutOthers(c, base) {
+  var mine = {}, i, j;
+  for (j = 0; j < paths[c].length; j++) mine[paths[c][j]] = 1;
+  for (i = 0; i < paths.length; i++) {
+    if (i === c) continue;
+    var src = base[i], out = [];
+    for (j = 0; j < src.length && !mine[src[j]]; j++) out.push(src[j]);
+    paths[i] = out;
+  }
+}
+function stepInto(c, cell) {
+  var p = paths[c], idx = p.indexOf(cell);
+  if (idx >= 0) { p.length = idx + 1; return true; }
+  if (isComplete(c)) return false;
+  if (endColor[cell] >= 0 && endColor[cell] !== c) return false;
+  p.push(cell);
+  return true;
+}
+function dragTo(target) {
+  var c = drag.c, n = L.n, p = paths[c], wasDone = isComplete(c), guard = 0;
+  var idx = p.indexOf(target);
+  if (idx >= 0) p.length = idx + 1;
+  else while (p[p.length - 1] !== target && guard++ < 4 * n) {
+    var head = p[p.length - 1];
+    var dr = ((target / n) | 0) - ((head / n) | 0), dc = target % n - head % n;
+    var sr = dr ? head + (dr > 0 ? n : -n) : -1, sc = dc ? head + (dc > 0 ? 1 : -1) : -1;
+    var order = Math.abs(dr) > Math.abs(dc) ? [sr, sc] : [sc, sr], moved = false;
+    for (var i = 0; i < 2 && !moved; i++) if (order[i] >= 0) moved = stepInto(c, order[i]);
+    if (!moved) break;
+  }
+  cutOthers(c, drag.base);
+  if (!wasDone && isComplete(c)) beep(520 + c * 40, 0.14);
+}
+function onDown(ev) {
+  if (won || drag || (ev.button != null && ev.button > 0)) return;
+  var cell = cellAt(ev), c = endColor[cell] >= 0 ? endColor[cell] : ownerOf(cell);
+  if (c < 0) return;
+  ev.preventDefault();
+  try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+  var before = snapshot();
+  if (endColor[cell] >= 0) paths[c] = [cell];
+  else paths[c].length = paths[c].indexOf(cell) + 1;
+  drag = { c: c, id: ev.pointerId, before: before, base: paths.map(function (p) { return p.slice(); }) };
+  beep(330, 0.05, 0, 0.06);
+  refresh();
+}
+function onMove(ev) {
+  if (!drag || ev.pointerId !== drag.id) return;
+  ev.preventDefault();
+  dragTo(cellAt(ev));
+  refresh();
+}
+function onUp(ev) {
+  if (!drag || ev.pointerId !== drag.id) return;
+  var before = drag.before;
+  drag = null; pointer = null;
+  if (JSON.stringify(before.paths) !== JSON.stringify(paths)) {
+    undoStack.push(before);
+    if (undoStack.length > 200) undoStack.shift();
+    moves++;
+  }
+  afterChange();
+}
+function afterChange() {
+  var s = stats();
+  persist();
+  if (s.done === s.total && s.covered === s.cells) return win();
+  if (s.done === s.total) setTip('All routes connected, but ' + (s.cells - s.covered) + ' square' + (s.cells - s.covered === 1 ? ' of sky is' : 's of sky are') + ' still empty. Reroute to cover everything.', true);
+  else setTip();
+  refresh();
+}
+function win() {
+  won = true;
+  var perfect = moves <= paths.length && hints === 0;
+  var k = progKey(packI, levelI), old = progress[k] || {};
+  progress[k] = { m: old.m ? Math.min(old.m, moves) : moves, p: old.p || perfect ? 1 : 0 };
+  save('progress', progress);
+  save('current', { p: packI, l: levelI, paths: [], moves: 0, hints: 0 });
+  [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.22, i * 0.09); });
+  refresh();
+  var t0 = performance.now(), dur = 1100;
+  flight = { t: 0 };
+  (function tick(now) {
+    if (!flight) return;
+    flight.t = Math.min(1, (now - t0) / dur);
+    draw();
+    if (flight.t < 1) requestAnimationFrame(tick);
+    else { flight = null; draw(); showWin(perfect); }
+  })(t0);
+}
+function showWin(perfect) {
+  var stars = perfect ? 3 : (hints === 0 ? 2 : 1), last = packI === PACKS.length - 1 && levelI === PER_PACK - 1;
+  $('winTitle').textContent = perfect ? 'Perfect flight plan' : 'Cleared for landing';
+  $('winStars').textContent = '★★★'.slice(0, stars) + '☆☆☆'.slice(0, 3 - stars);
+  $('winText').textContent = 'Every route flown in ' + moves + ' move' + (moves === 1 ? '' : 's') +
+    (hints ? ' with ' + hints + ' hint' + (hints === 1 ? '' : 's') : '') + '.' +
+    (perfect ? '' : hints ? ' Solve it without hints for more stars.' : ' Draw each route in one stroke (' + paths.length + ' moves) for three stars.');
+  $('winNext').style.display = last ? 'none' : '';
+  $('win').classList.add('open');
+  ($('winNext').style.display ? $('winAgain') : $('winNext')).focus();
+}
+
+canvas.addEventListener('pointerdown', onDown);
+canvas.addEventListener('pointermove', onMove);
+canvas.addEventListener('pointerup', onUp);
+canvas.addEventListener('pointercancel', onUp);
+canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+/* ---------- buttons ---------- */
+/* a button or shortcut used mid-stroke abandons that stroke first */
+function cancelDrag() {
+  if (!drag) return false;
+  paths = drag.before.paths;
+  try { canvas.releasePointerCapture(drag.id); } catch (e) {}
+  drag = null; pointer = null;
+  return true;
+}
+$('undo').onclick = function () {
+  if (won) return;
+  if (cancelDrag()) return afterChange();
+  if (!undoStack.length) return;
+  var s = undoStack.pop();
+  paths = s.paths; moves = s.moves; hints = s.hints;
+  afterChange();
+};
+$('reset').onclick = function () {
+  if (won) return startLevel(packI, levelI);
+  cancelDrag();
+  if (!paths.some(function (p) { return p.length; })) return;
+  undoStack.push(snapshot());
+  paths = paths.map(function () { return []; });
+  afterChange();
+};
+function sameRoute(a, b) {
+  if (a.length !== b.length) return false;
+  var f = true, r = true, n = a.length;
+  for (var i = 0; i < n; i++) { if (a[i] !== b[i]) f = false; if (a[i] !== b[n - 1 - i]) r = false; }
+  return f || r;
+}
+$('hint').onclick = function () {
+  if (won) return;
+  cancelDrag();
+  var pick = -1, i;
+  for (i = 0; i < paths.length && pick < 0; i++) if (!isComplete(i) && !sameRoute(paths[i], L.sol[i])) pick = i;
+  for (i = 0; i < paths.length && pick < 0; i++) if (!sameRoute(paths[i], L.sol[i])) pick = i;
+  if (pick < 0) return;
+  undoStack.push(snapshot());
+  paths[pick] = L.sol[pick].slice();
+  cutOthers(pick, paths.map(function (p) { return p.slice(); }));
+  hints++;
+  beep(440, 0.12);
+  afterChange();
+};
+function go(delta) {
+  var l = levelI + delta, p = packI;
+  if (l < 0) { p--; l = PER_PACK - 1; }
+  if (l >= PER_PACK) { p++; l = 0; }
+  if (p < 0 || p >= PACKS.length) return;
+  startLevel(p, l);
+}
+$('prev').onclick = function () { go(-1); };
+$('next').onclick = function () { go(1); };
+$('winNext').onclick = function () { go(1); };
+$('winAgain').onclick = function () { startLevel(packI, levelI); };
+$('sound').onclick = function () {
+  soundOn = !soundOn; save('sound', soundOn); syncSound();
+  if (soundOn) beep(660, 0.1);
+};
+function syncSound() {
+  var b = $('sound');
+  b.setAttribute('aria-pressed', soundOn); b.setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off');
+  b.style.opacity = soundOn ? 1 : 0.45; b.style.textDecoration = soundOn ? 'none' : 'line-through';
+}
+
+/* ---------- level picker ---------- */
+var pickPack = 0;
+function renderPicker() {
+  var ph = '', lh = '', i;
+  for (i = 0; i < PACKS.length; i++) {
+    var solved = 0;
+    for (var l = 0; l < PER_PACK; l++) if (progress[progKey(i, l)]) solved++;
+    ph += '<button class="btn" data-p="' + i + '" aria-pressed="' + (i === pickPack) + '">' + PACKS[i].name +
+      '<small>' + PACKS[i].n + '×' + PACKS[i].n + ' · ' + solved + '/' + PER_PACK + '</small></button>';
+  }
+  for (i = 0; i < PER_PACK; i++) {
+    var pr = progress[progKey(pickPack, i)];
+    lh += '<button data-l="' + i + '" class="' + (pr ? (pr.p ? 'done perfect' : 'done') : '') +
+      (pickPack === packI && i === levelI ? ' cur' : '') + '" aria-label="Flight ' + (i + 1) +
+      (pr ? (pr.p ? ', perfect' : ', solved') : '') + '">' + (i + 1) + '</button>';
+  }
+  $('packs').innerHTML = ph; $('levels').innerHTML = lh;
+}
+$('where').onclick = function () { pickPack = packI; renderPicker(); $('picker').classList.add('open'); $('pickClose').focus(); };
+$('pickClose').onclick = function () { $('picker').classList.remove('open'); };
+$('picker').addEventListener('click', function (e) {
+  if (e.target === this) return this.classList.remove('open');
+  var b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.p != null) { pickPack = +b.dataset.p; renderPicker(); }
+  else if (b.dataset.l != null) { this.classList.remove('open'); startLevel(pickPack, +b.dataset.l); }
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') $('picker').classList.remove('open');
+  else if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('undo').click(); }
+});
+window.addEventListener('resize', layout);
+
+/* ---------- boot ---------- */
+syncSound();
+var cur = load('current', null), sp = 0, sl = 0;
+if (cur && cur.p >= 0 && cur.p < PACKS.length && cur.l >= 0 && cur.l < PER_PACK) { sp = cur.p | 0; sl = cur.l | 0; }
+startLevel(sp, sl, cur);
+
+if (location.hash === '#debug') window.__layover = {
+  generate: generate, PACKS: PACKS, PER_PACK: PER_PACK, seedFor: seedFor,
+  get level() { return L; }, get paths() { return paths; }, get won() { return won; }, get moves() { return moves; },
+  start: startLevel
+};
+})();
+</script>
+</body>
+</html>
