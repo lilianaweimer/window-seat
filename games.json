@@ -50,6 +50,15 @@
       ]
     },
     {
+      "slug": "crosscheck",
+      "title": "Cross-Check",
+      "blurb": "Bite-size five-by-five crosswords with a timer for the cruise.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",

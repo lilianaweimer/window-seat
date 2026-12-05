@@ -45,6 +45,7 @@ Everything for a game lives in its own folder, so two games being added at the s
 - **Clear Skies** (`games/clearskies/`): Sling sunbeams at storm cloud forts and knock them flat.
 - **Compass Rose** (`games/compassrose/`): Chain words around the compass until every letter is visited.
 - **Contrail** (`games/snake/`): Steer a paper plane to the beacons with swipes or arrow keys. Each beacon lengthens your contrail and speeds you up. The flight ends if you cross your trail or leave the sky.
+- **Cross-Check** (`games/crosscheck/`): Bite-size five-by-five crosswords with a timer for the cruise.
 - **Crosswinds** (`games/crosswinds/`): Word search. Trace hidden words across a fresh grid.
 - **Flock** (`games/flock/`): Sort sixteen words into four hidden groups of four.
 - **Flyway** (`games/flyway/`): Trace the hidden theme words that fill a sky full of letters.
