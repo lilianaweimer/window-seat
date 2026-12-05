@@ -11,7 +11,7 @@
   --bg0:#0d1634;--bg1:#27356d;--bg2:#5a4a86;--ink:#f2f4ff;--dim:#a3aed6;--line:#33437c;
   --panel:#162250;--panel2:#1f2f68;--cell:#f4efe3;--cellink:#18214a;--block:#0b1230;
   --word:#bfe3ea;--sel:#ffb454;--good:#0f7d6c;--bad:#d6453d;--accent:#ffb454;
-  --g:min(94vw,440px,calc(100dvh - 372px));
+  --g:min(94vw,440px,max(240px,calc(100dvh - 372px)));
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -107,7 +107,7 @@ header h1 b{color:var(--accent)}
 
 @media (max-width:380px){header h1{font-size:15px;letter-spacing:.08em}.back,#clock,#clockpad{min-width:60px!important}}
 @media (min-width:760px) and (pointer:fine){
-  :root{--g:min(440px,calc(100dvh - 250px))}
+  :root{--g:min(440px,max(240px,calc(100dvh - 250px)))}
   #play .cols{flex-direction:row;align-items:flex-start;justify-content:center;gap:28px;margin-top:10px}
   .left{width:auto}
   #kb{display:none}
@@ -132,7 +132,7 @@ header h1 b{color:var(--accent)}
       <summary>How to play</summary>
       <ul>
         <li>Tap a square and type. Tap it again, or press Space, to switch between across and down.</li>
-        <li>Arrow keys move around, Tab jumps to the next clue, Backspace erases.</li>
+        <li>Arrow keys move around, Tab jumps to the next clue, Backspace erases. Press Esc to move keyboard focus to the buttons.</li>
         <li>Check marks wrong letters in red and locks the right ones. Reveal fills letters in for you.</li>
         <li>Tap the clock to pause. Your progress on every puzzle is saved on this device.</li>
         <li>Finish without Check or Reveal to earn a star.</li>
@@ -273,6 +273,7 @@ function openPuzzle(idx){
   cur.dir=first.d;cur.sel=first.cells.find(c=>!cur.fill[c]);if(cur.sel===undefined)cur.sel=first.cells[0];
   $("menu").hidden=true;$("play").hidden=false;$("clock").hidden=false;$("clockpad").hidden=true;
   const back=$("back");back.textContent="← Puzzles";back.setAttribute("href","#");
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
   buildGrid();buildLists();closePop();resetArm(false);
   setMsg(cur.done?doneText():"", cur.done?"yay":"");
   render();startTimer();
@@ -296,6 +297,7 @@ function buildGrid(){
     else{
       if(cur.b.num[i]){const n=document.createElement("span");n.className="n";n.textContent=cur.b.num[i];c.appendChild(n)}
       const l=document.createElement("span");l.className="l";c.appendChild(l);
+      c.tabIndex=-1; // the grid is driven by its own keys, so squares stay out of the Tab order
       c.onclick=()=>tapCell(i);
     }
     g.appendChild(c);
@@ -409,7 +411,7 @@ function flip(){if(cur.paused||cur.done)return;const o=cur.dir==="A"?"D":"A";if(
 /* check / reveal */
 let popMode=null;
 function closePop(){$("pop").hidden=true;popMode=null}
-function openPop(mode){
+function openPop(mode,viaKeys){
   resetArm(false);
   if(popMode===mode){closePop();return}
   popMode=mode;const p=$("pop");p.hidden=false;
@@ -418,6 +420,7 @@ function openPop(mode){
   // keep the popover on screen
   const half=p.offsetWidth/2, min=half-bar.offsetLeft+6, max=document.documentElement.clientWidth-bar.offsetLeft-half-6;
   p.style.left=Math.max(min,Math.min(max,src.offsetLeft+src.offsetWidth/2))+"px";
+  if(viaKeys)p.querySelector("button").focus(); // keyboard users land on the choices
 }
 function scopeCells(s){
   if(s==="cell")return [cur.sel];
@@ -476,14 +479,16 @@ $("clock").onclick=()=>{if(cur&&!cur.done)setPaused(!cur.paused)};
 $("prev").onclick=()=>{if(cur.paused||cur.done)return;stepClue(-1);render()};
 $("next").onclick=()=>{if(cur.paused||cur.done)return;stepClue(1);render()};
 $("cur").onclick=flip;
-$("bCheck").onclick=()=>openPop("check");
-$("bReveal").onclick=()=>openPop("reveal");
+$("bCheck").onclick=e=>openPop("check",e.detail===0);
+$("bReveal").onclick=e=>openPop("reveal",e.detail===0);
 $("bReset").onclick=resetPuzzle;
 $("bNext").onclick=()=>{
   let k=-1;for(let t=1;t<=P.length;t++){const j=(cur.idx+t)%P.length,s=saved(P[j].id);if(!(s&&s.done)){k=j;break}}
   if(k<0)showMenu();else{saveCur();openPuzzle(k)}
 };
 $("pop").addEventListener("click",e=>{const b=e.target.closest("button");if(b)doTool(b.dataset.s)});
+// after a mouse or touch press on a control, hand the keyboard back to the grid
+document.addEventListener("click",e=>{if(cur&&e.detail>0&&e.target.closest("#tools,#cluebar,#clock")&&document.activeElement&&document.activeElement!==document.body)document.activeElement.blur()});
 document.addEventListener("pointerdown",e=>{if(popMode&&!e.target.closest("#pop,#bCheck,#bReveal"))closePop()});
 
 (function(){
@@ -502,7 +507,12 @@ document.addEventListener("pointerdown",e=>{if(popMode&&!e.target.closest("#pop,
 document.addEventListener("keydown",e=>{
   if(!cur||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key;
-  if(k==="Escape"){if(popMode)closePop();else if(cur.paused)setPaused(false);return}
+  const onCtl=!!(e.target.closest&&e.target.closest("button,a,summary"))&&!e.target.classList.contains("cell");
+  if(k==="Escape"){
+    if(popMode)closePop();else if(cur.paused)setPaused(false);
+    else $("clock").focus(); // leave the grid so Tab reaches the controls again
+    return;
+  }
   if(cur.paused||cur.done)return;
   if(/^[a-zA-Z]$/.test(k)){e.preventDefault();typeLetter(k.toLowerCase())}
   else if(k==="Backspace"||k==="Delete"){e.preventDefault();erase()}
@@ -511,10 +521,13 @@ document.addEventListener("keydown",e=>{
   else if(k==="ArrowUp"){e.preventDefault();move(-1,0)}
   else if(k==="ArrowDown"){e.preventDefault();move(1,0)}
   else if(k===" "||k==="Enter"){
-    if(k==="Enter"&&e.target.closest&&e.target.closest("button,a,summary")&&!e.target.classList.contains("cell"))return;
+    if(onCtl)return; // let focused controls activate normally
     e.preventDefault();flip();
   }
-  else if(k==="Tab"){e.preventDefault();stepClue(e.shiftKey?-1:1);render()}
+  else if(k==="Tab"){
+    if(onCtl)return; // focus is on a control: normal focus navigation
+    e.preventDefault();stepClue(e.shiftKey?-1:1);render();
+  }
 });
 
 window.__crosscheck={P,get cur(){return cur},openPuzzle,showMenu,typeLetter,build};
