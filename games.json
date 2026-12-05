@@ -34,6 +34,13 @@
       "blurb": "Chess, checkers and reversi against the computer or a friend.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "sunshower",
+      "title": "Sunshower",
+      "blurb": "Drop and merge the weather, from dewdrop to sun.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
