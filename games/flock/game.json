@@ -1,0 +1,6 @@
+{
+  "title": "Flock",
+  "blurb": "Sort sixteen words into four hidden groups of four.",
+  "icon": "icon.svg",
+  "files": ["icon.svg"]
+}

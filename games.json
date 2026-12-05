@@ -50,9 +50,36 @@
       ]
     },
     {
+      "slug": "crosscheck",
+      "title": "Cross-Check",
+      "blurb": "Bite-size five-by-five crosswords with a timer for the cruise.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
+      "slug": "flock",
+      "title": "Flock",
+      "blurb": "Sort sixteen words into four hidden groups of four.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
+      "slug": "flyway",
+      "title": "Flyway",
+      "blurb": "Trace the hidden theme words that fill a sky full of letters.",
       "icon": "icon.svg",
       "files": [
         "icon.svg"
@@ -108,6 +135,15 @@
       "slug": "layover",
       "title": "Layover",
       "blurb": "Link matching airports with routes that fill the whole sky.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
+      "slug": "loadmaster",
+      "title": "Loadmaster",
+      "blurb": "Fit the crates into the hold so every zone's load rule adds up.",
       "icon": "icon.svg",
       "files": [
         "icon.svg"
