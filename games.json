@@ -78,6 +78,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "clearskies",
+      "title": "Clear Skies",
+      "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "solitaire",
       "title": "Red Eye",
       "blurb": "Klondike, FreeCell and Spider solitaire for the overnight flight.",
