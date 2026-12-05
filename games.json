@@ -50,6 +50,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "nonogram",
+      "title": "Landing Lights",
+      "blurb": "Light the runway squares to reveal hidden sky pictures.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "updraft",
       "title": "Updraft",
       "blurb": "Slide and merge matching tiles to climb as high as you can.",
