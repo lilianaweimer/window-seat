@@ -15,6 +15,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "stratus",
+      "title": "Stratus",
+      "blurb": "Stack falling cloud tiles into full layers to clear the sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "skytiles",
       "title": "Skytiles",
       "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
