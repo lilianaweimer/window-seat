@@ -99,6 +99,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "solitaire",
+      "title": "Red Eye",
+      "blurb": "Klondike, FreeCell and Spider solitaire for the overnight flight.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
