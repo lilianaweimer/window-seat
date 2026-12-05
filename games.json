@@ -50,6 +50,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "nonogram",
+      "title": "Landing Lights",
+      "blurb": "Light the runway squares to reveal hidden sky pictures.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
