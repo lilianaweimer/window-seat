@@ -62,6 +62,13 @@
       "blurb": "Build weather stations to turn storms back from the runway.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "layover",
+      "title": "Layover",
+      "blurb": "Link matching airports with routes that fill the whole sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
