@@ -419,6 +419,9 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Backspace') { e.preventDefault(); del(); }
   else if (/^[a-zA-Z]$/.test(e.key)) {
     const ch = e.key.toLowerCase();
+    // Typing a word takes focus off whatever control was last used, so the
+    // Enter that follows submits the word instead of re-activating that control.
+    if (t && t !== document.body && t.blur) t.blur();
     if (sideOf[ch] === undefined) nope(`${ch.toUpperCase()} is not on this compass.`); else type(ch);
   }
 });
