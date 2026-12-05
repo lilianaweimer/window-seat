@@ -62,6 +62,13 @@
       "blurb": "Light the runway squares to reveal hidden sky pictures.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "headwind",
+      "title": "Headwind",
+      "blurb": "Build weather stations to turn storms back from the runway.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
