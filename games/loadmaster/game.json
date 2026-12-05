@@ -1,0 +1,9 @@
+{
+  "title": "Loadmaster",
+  "blurb": "Fit the crates into the hold so every zone's load rule adds up.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ],
+  "about": "Crate-fitting logic puzzle. Drag pairs of numbered crates into the cargo hold so every zone meets its load rule. 90 holds in three sizes, each with exactly one answer."
+}
