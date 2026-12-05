@@ -92,6 +92,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "trivia",
+      "title": "Tailwind",
+      "blurb": "Sky-high trivia. Answer fast and ride a tailwind streak.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "updraft",
       "title": "Updraft",
       "blurb": "Slide and merge matching tiles to climb as high as you can.",
