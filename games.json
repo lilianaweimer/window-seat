@@ -36,6 +36,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "sunshower",
+      "title": "Sunshower",
+      "blurb": "Drop and merge the weather, from dewdrop to sun.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "headwind",
       "title": "Headwind",
       "blurb": "Build weather stations to turn storms back from the runway.",
