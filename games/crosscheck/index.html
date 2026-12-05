@@ -499,9 +499,18 @@ document.addEventListener("pointerdown",e=>{if(popMode&&!e.target.closest("#pop,
     if(ri===2){const d=document.createElement("button");d.className="wide";d.textContent="⌫";d.dataset.k="del";d.setAttribute("aria-label","Erase");r.appendChild(d)}
     kb.appendChild(r);
   });
+  // pointerdown keeps taps snappy; click covers screen readers and other
+  // activations that never send a pointerdown (ignored right after a real tap)
+  let lastDown=0;
+  const press=b=>{if(b.dataset.k==="del")erase();else typeLetter(b.dataset.k)};
   kb.addEventListener("pointerdown",e=>{
     const b=e.target.closest("button");if(!b||!cur)return;e.preventDefault();
-    if(b.dataset.k==="del")erase();else typeLetter(b.dataset.k);
+    lastDown=Date.now();press(b);
+  });
+  kb.addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b||!cur)return;
+    if(Date.now()-lastDown<700)return;
+    press(b);
   });
 })();
 document.addEventListener("keydown",e=>{
