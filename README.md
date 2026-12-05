@@ -31,6 +31,7 @@ Live at https://lilianaweimer.github.io/window-seat/
 - **Jetstream** (`games/jetstream/`): a match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.
 - **Headwind** (`games/headwind/`): tower defense. Build weather stations along the flight path to break up storm fronts before they reach the runway. Five maps, four stations with upgrades, and speed controls.
 - **Tailwind** (`games/trivia/`): 500 multiple-choice trivia questions in 10 categories. Play a 10 question Short Hop or a Long Haul that lasts until 3 misses. Fast answers and streaks score more.
+- **Contrail** (`games/snake/`): steer a paper plane to the beacons with swipes or arrow keys. Each beacon lengthens your contrail and speeds you up. The flight ends if you cross your trail or leave the sky.
 
 ## Running it locally
 

@@ -132,6 +132,13 @@
       "blurb": "Slide and merge matching tiles to climb as high as you can.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "snake",
+      "title": "Contrail",
+      "blurb": "Steer a paper plane and don't cross your own growing contrail.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
