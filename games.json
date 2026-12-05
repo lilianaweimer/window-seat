@@ -43,6 +43,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "aloft",
+      "title": "Aloft",
+      "blurb": "Launch balloons, match three, clear the sky before the storm drops.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
