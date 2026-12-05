@@ -90,6 +90,13 @@
       "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "trivia",
+      "title": "Tailwind",
+      "blurb": "Sky-high trivia. Answer fast and ride a tailwind streak.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
