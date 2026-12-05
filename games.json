@@ -64,6 +64,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "layover",
+      "title": "Layover",
+      "blurb": "Link matching airports with routes that fill the whole sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "solitaire",
       "title": "Red Eye",
       "blurb": "Klondike, FreeCell and Spider solitaire for the overnight flight.",
