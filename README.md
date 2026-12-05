@@ -46,6 +46,7 @@ Everything for a game lives in its own folder, so two games being added at the s
 - **Contrail** (`games/snake/`): Steer a paper plane to the beacons with swipes or arrow keys. Each beacon lengthens your contrail and speeds you up. The flight ends if you cross your trail or leave the sky.
 - **Crosswinds** (`games/crosswinds/`): Word search. Trace hidden words across a fresh grid.
 - **Headwind** (`games/headwind/`): Tower defense. Build weather stations along the flight path to break up storm fronts before they reach the runway. Five maps, four stations with upgrades, and speed controls.
+- **Holding Pattern** (`games/sudoku/`): sudoku with puzzles generated on the device, each with one solution, in four difficulties. Tap a square, then a number. Has pencil marks, mistake checking, undo and hints.
 - **Jetstream** (`games/jetstream/`): A match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.
 - **Landing Lights** (`games/nonogram/`): Light the runway squares to reveal hidden sky pictures.
 - **Layover** (`games/layover/`): Link matching airports with routes that fill the whole sky.
