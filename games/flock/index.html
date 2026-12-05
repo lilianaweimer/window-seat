@@ -564,6 +564,7 @@ var store = load();
 var g = null;          // live state of the open puzzle
 var sel = [];          // selected words
 var busy = false;
+var epoch = 0;         // bumped by every open(); pending guess timers check it
 var toastTimer = 0;
 
 function load() {
@@ -627,6 +628,7 @@ function open(id) {
   var s = store.saves[id];
   if (!valid(id, s)) { s = fresh(id); store.saves[id] = s; }
   g = s;
+  epoch++;
   sel = [];
   busy = false;
   save();
@@ -723,7 +725,7 @@ function sameSet(a, b) {
 }
 function submit() {
   if (busy || g.done || sel.length !== 4) return;
-  var id = store.cur, pick = sel.slice(), mine = g;   // timers below only act if this puzzle is still open
+  var id = store.cur, pick = sel.slice(), mine = epoch;   // timers below only act if no puzzle was opened since
   for (var i = 0; i < g.guesses.length; i++) {
     if (sameSet(g.guesses[i], pick)) { toast('Already tried that one'); return; }
   }
@@ -744,14 +746,14 @@ function submit() {
     save();
     tiles(pick).forEach(function (b) { b.classList.add('lift'); });
     setTimeout(function () {
-      if (g !== mine) return;
+      if (epoch !== mine) return;
       sel = [];
       busy = false;
       render(true);
       if (lastGi >= 0) {
         busy = true; syncButtons();
         setTimeout(function () {
-          if (g !== mine) return;
+          if (epoch !== mine) return;
           g.solved.push(lastGi); g.order = []; g.done = 'won';
           save(); busy = false; render(true);
         }, 420);
@@ -764,7 +766,7 @@ function submit() {
     tiles(pick).forEach(function (b) { b.classList.add('shake'); });
     if (!g.done && best === 3) toast('One away');
     setTimeout(function () {
-      if (g !== mine) return;
+      if (epoch !== mine) return;
       busy = false;
       if (g.done) sel = [];
       render(false);
