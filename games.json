@@ -8,6 +8,90 @@
       "files": ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]
     },
     {
+      "slug": "pushback",
+      "title": "Pushback",
+      "blurb": "Slide the ground crew aside and taxi the plane out of the hangar.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "stratus",
+      "title": "Stratus",
+      "blurb": "Stack falling cloud tiles into full layers to clear the sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "jetstream",
+      "title": "Jetstream",
+      "blurb": "Swap balloons, kites and stars to chain matches across the sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "traytable",
+      "title": "Tray Table",
+      "blurb": "Chess, checkers and reversi against the computer or a friend.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "sunshower",
+      "title": "Sunshower",
+      "blurb": "Drop and merge the weather, from dewdrop to sun.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "aloft",
+      "title": "Aloft",
+      "blurb": "Launch balloons, match three, clear the sky before the storm drops.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "nonogram",
+      "title": "Landing Lights",
+      "blurb": "Light the runway squares to reveal hidden sky pictures.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "headwind",
+      "title": "Headwind",
+      "blurb": "Build weather stations to turn storms back from the runway.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "layover",
+      "title": "Layover",
+      "blurb": "Link matching airports with routes that fill the whole sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "puddlejumper",
+      "title": "Puddle Jumper",
+      "blurb": "Tap to climb and thread your plane through the cloud towers.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "clearskies",
+      "title": "Clear Skies",
+      "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "skytiles",
+      "title": "Skytiles",
+      "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "trivia",
       "title": "Tailwind",
       "blurb": "Sky-high trivia. Answer fast and ride a tailwind streak.",
