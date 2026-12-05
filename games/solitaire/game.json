@@ -1,0 +1,8 @@
+{
+  "title": "Red Eye",
+  "blurb": "Klondike, FreeCell and Spider solitaire for the overnight flight.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

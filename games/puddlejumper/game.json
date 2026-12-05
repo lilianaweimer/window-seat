@@ -1,0 +1,8 @@
+{
+  "title": "Puddle Jumper",
+  "blurb": "Tap to climb and thread your plane through the cloud towers.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

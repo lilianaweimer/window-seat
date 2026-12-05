@@ -1,0 +1,9 @@
+{
+  "title": "Headwind",
+  "blurb": "Build weather stations to turn storms back from the runway.",
+  "about": "Tower defense. Build weather stations along the flight path to break up storm fronts before they reach the runway. Five maps, four stations with upgrades, and speed controls.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

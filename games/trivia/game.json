@@ -1,0 +1,9 @@
+{
+  "title": "Tailwind",
+  "blurb": "Sky-high trivia. Answer fast and ride a tailwind streak.",
+  "about": "500 multiple-choice trivia questions in 10 categories. Play a 10 question Short Hop or a Long Haul that lasts until 3 misses. Fast answers and streaks score more.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

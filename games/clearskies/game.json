@@ -1,0 +1,8 @@
+{
+  "title": "Clear Skies",
+  "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

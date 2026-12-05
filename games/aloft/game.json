@@ -1,0 +1,8 @@
+{
+  "title": "Aloft",
+  "blurb": "Launch balloons, match three, clear the sky before the storm drops.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Landing Lights",
+  "blurb": "Light the runway squares to reveal hidden sky pictures.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

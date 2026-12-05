@@ -1,0 +1,9 @@
+{
+  "title": "Contrail",
+  "blurb": "Steer a paper plane and don't cross your own growing contrail.",
+  "about": "Steer a paper plane to the beacons with swipes or arrow keys. Each beacon lengthens your contrail and speeds you up. The flight ends if you cross your trail or leave the sky.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

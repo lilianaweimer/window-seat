@@ -1,0 +1,8 @@
+{
+  "title": "Skywriting",
+  "blurb": "Guess the five-letter word in six tries. Unlimited rounds.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}
