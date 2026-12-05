@@ -71,6 +71,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "puddlejumper",
+      "title": "Puddle Jumper",
+      "blurb": "Tap to climb and thread your plane through the cloud towers.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "updraft",
       "title": "Updraft",
       "blurb": "Slide and merge matching tiles to climb as high as you can.",
