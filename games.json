@@ -125,6 +125,13 @@
       "blurb": "Guess the five-letter word in six tries. Unlimited rounds.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "updraft",
+      "title": "Updraft",
+      "blurb": "Slide and merge matching tiles to climb as high as you can.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
