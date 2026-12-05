@@ -31,6 +31,15 @@
       ]
     },
     {
+      "slug": "snake",
+      "title": "Contrail",
+      "blurb": "Steer a paper plane and don't cross your own growing contrail.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
@@ -121,6 +130,15 @@
       ]
     },
     {
+      "slug": "minehunt",
+      "title": "Stormchart",
+      "blurb": "Chart a safe route across the radar without hitting a storm cell.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
       "slug": "stratus",
       "title": "Stratus",
       "blurb": "Stack falling cloud tiles into full layers to clear the sky.",
@@ -151,6 +169,15 @@
       "slug": "traytable",
       "title": "Tray Table",
       "blurb": "Chess, checkers and reversi against the computer or a friend.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg"
+      ]
+    },
+    {
+      "slug": "updraft",
+      "title": "Updraft",
+      "blurb": "Slide and merge matching tiles to climb as high as you can.",
       "icon": "icon.svg",
       "files": [
         "icon.svg"

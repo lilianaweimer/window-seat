@@ -1,0 +1,8 @@
+{
+  "title": "Contrail",
+  "blurb": "Steer a paper plane and don't cross your own growing contrail.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

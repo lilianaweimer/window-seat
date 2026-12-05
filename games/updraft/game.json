@@ -1,0 +1,8 @@
+{
+  "title": "Updraft",
+  "blurb": "Slide and merge matching tiles to climb as high as you can.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

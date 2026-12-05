@@ -43,6 +43,7 @@ Everything for a game lives in its own folder, so two games being added at the s
 - **Cloudbreak** (`games/cloudbreak/`): Aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
 - **Aloft** (`games/aloft/`): Launch balloons, match three, clear the sky before the storm drops.
 - **Clear Skies** (`games/clearskies/`): Sling sunbeams at storm cloud forts and knock them flat.
+- **Contrail** (`games/snake/`): Steer a paper plane and don't cross your own growing contrail.
 - **Crosswinds** (`games/crosswinds/`): Word search. Trace hidden words across a fresh grid.
 - **Headwind** (`games/headwind/`): Tower defense. Build weather stations along the flight path to break up storm fronts before they reach the runway. Five maps, four stations with upgrades, and speed controls.
 - **Jetstream** (`games/jetstream/`): A match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.
@@ -53,10 +54,12 @@ Everything for a game lives in its own folder, so two games being added at the s
 - **Red Eye** (`games/solitaire/`): Klondike, FreeCell and Spider solitaire for the overnight flight.
 - **Skytiles** (`games/skytiles/`): Clear a stack of sky tiles by matching free pairs. A tile is free when nothing is on top of it and its left or right side is open. Six layouts, with hint, undo and shuffle, and every deal can be cleared.
 - **Skywriting** (`games/skywriting/`): Guess the five-letter word in six tries. Unlimited rounds.
+- **Stormchart** (`games/minehunt/`): Chart a safe route across the radar without hitting a storm cell.
 - **Stratus** (`games/stratus/`): Steer falling cloud tiles into full layers to clear them. Arrow keys or drag to move, tap or Up to turn, Space or a downward flick to drop. The game ends when the stack reaches the top.
 - **Sunshower** (`games/sunshower/`): Drop and merge the weather, from dewdrop to sun.
 - **Tailwind** (`games/trivia/`): 500 multiple-choice trivia questions in 10 categories. Play a 10 question Short Hop or a Long Haul that lasts until 3 misses. Fast answers and streaks score more.
 - **Tray Table** (`games/traytable/`): Chess, checkers and reversi against the computer or a friend.
+- **Updraft** (`games/updraft/`): Slide and merge matching tiles to climb as high as you can.
 <!-- games:end -->
 
 ## Running it locally
