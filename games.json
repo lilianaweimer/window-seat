@@ -15,6 +15,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "stratus",
+      "title": "Stratus",
+      "blurb": "Stack falling cloud tiles into full layers to clear the sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "aloft",
       "title": "Aloft",
       "blurb": "Launch balloons, match three, clear the sky before the storm drops.",
