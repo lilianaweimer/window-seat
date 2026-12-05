@@ -1,0 +1,70 @@
+name: Games list
+
+# games.json and the Games section of the README are generated from games/<slug>/game.json.
+# Pull requests only get their game.json files checked. After a merge to main, this workflow
+# rebuilds the two generated files and commits them, so game branches never edit a shared file.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/build-games.mjs --check
+
+  update:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+    concurrency:
+      group: games-list
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Rebuild games.json and the README list
+        run: node tools/build-games.mjs
+      - name: Commit if anything changed
+        id: commit
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to update."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Rebuild games list"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # main moved while this ran: start again from its tip, since the list must match what is there now.
+            git fetch origin main
+            git reset --hard origin/main
+            node tools/build-games.mjs
+            if git diff --quiet; then
+              echo "Nothing to update."
+              exit 0
+            fi
+            git commit -am "Rebuild games list"
+          done
+          echo "Could not push the rebuilt games list." >&2
+          exit 1
+      - name: Ask GitHub Pages to publish the new list
+        # A push made with the workflow's own token may not start a Pages build by itself.
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build was not requested; it will publish with the next push."

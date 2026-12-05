@@ -1,0 +1,8 @@
+{
+  "title": "Tray Table",
+  "blurb": "Chess, checkers and reversi against the computer or a friend.",
+  "icon": "icon.svg",
+  "files": [
+    "icon.svg"
+  ]
+}

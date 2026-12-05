@@ -1,0 +1,12 @@
+{
+  "title": "Cloudbreak",
+  "blurb": "Aim a volley of balls at numbered blocks before they land.",
+  "about": "Aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.",
+  "icon": "favicon.svg",
+  "files": [
+    "favicon.svg",
+    "favicon-32.png",
+    "apple-touch-icon.png"
+  ],
+  "order": 0
+}
