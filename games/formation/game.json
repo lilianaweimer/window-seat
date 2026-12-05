@@ -1,0 +1,6 @@
+{
+  "title": "Formation",
+  "blurb": "Make words from seven letters. Every word needs the lead letter.",
+  "icon": "icon.svg",
+  "files": ["icon.svg", "WORDLIST-NOTICE.txt"]
+}
