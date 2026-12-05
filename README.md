@@ -43,7 +43,7 @@ Everything for a game lives in its own folder, so two games being added at the s
 - **Cloudbreak** (`games/cloudbreak/`): Aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
 - **Aloft** (`games/aloft/`): Launch balloons, match three, clear the sky before the storm drops.
 - **Clear Skies** (`games/clearskies/`): Sling sunbeams at storm cloud forts and knock them flat.
-- **Contrail** (`games/snake/`): Steer a paper plane and don't cross your own growing contrail.
+- **Contrail** (`games/snake/`): Steer a paper plane to the beacons with swipes or arrow keys. Each beacon lengthens your contrail and speeds you up. The flight ends if you cross your trail or leave the sky.
 - **Crosswinds** (`games/crosswinds/`): Word search. Trace hidden words across a fresh grid.
 - **Headwind** (`games/headwind/`): Tower defense. Build weather stations along the flight path to break up storm fronts before they reach the runway. Five maps, four stations with upgrades, and speed controls.
 - **Jetstream** (`games/jetstream/`): A match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.
