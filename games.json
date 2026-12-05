@@ -36,6 +36,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "sunshower",
+      "title": "Sunshower",
+      "blurb": "Drop and merge the weather, from dewdrop to sun.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "clearskies",
       "title": "Clear Skies",
       "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
