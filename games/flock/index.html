@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Flock: sort sixteen words into four hidden groups of four.">
+<meta name="theme-color" content="#141a40">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Flock</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root {
+  color-scheme: dark;
+  --sky-top: #0d1233;
+  --sky-mid: #1b2257;
+  --sky-low: #4a2f6b;
+  --horizon: #ff9f7a;
+  --panel: #1c2558;
+  --panel-hi: #283477;
+  --line: #3a4796;
+  --ink: #f1f2ff;
+  --ink-dim: #a9b0e0;
+  --dark: #10163a;
+  --pick: #fff3d6;
+  --g0: #6fdcc8;
+  --g1: #f6c065;
+  --g2: #ff9483;
+  --g3: #b9a4ff;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Avenir Next Condensed", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+html, body { height: 100%; }
+html { background: #1b2257; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(130% 55% at 50% 118%, rgba(255,159,122,.42), rgba(255,159,122,0) 62%),
+    linear-gradient(var(--sky-top), var(--sky-mid) 45%, var(--sky-low));
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.35;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+.app {
+  min-height: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--horizon); outline-offset: 2px; }
+
+.top { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.back {
+  color: var(--ink-dim); text-decoration: none; font-size: 14px;
+  padding: 8px 10px 8px 0; margin-right: auto;
+}
+.back:hover { color: var(--ink); }
+.pill {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 14px; font-size: 13px; color: var(--ink-dim); min-height: 36px;
+}
+.pill:hover { color: var(--ink); }
+
+.head { display: flex; flex-direction: column-reverse; gap: 6px; margin: 14px 0 4px; }
+h1 {
+  font-family: var(--font-display); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  font-size: clamp(30px, 9.5vw, 44px); margin: 0; line-height: 1;
+}
+.flightno {
+  font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--horizon); font-weight: 600; white-space: nowrap;
+}
+.lede { color: var(--ink-dim); margin: 6px 0 14px; font-size: 14px; }
+
+.board { display: flex; flex-direction: column; gap: 8px; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tile, .row { height: clamp(58px, 17.5vw, 86px); border-radius: 12px; }
+.tile {
+  background: var(--panel); border: 1.5px solid var(--line);
+  color: var(--ink); font-weight: 700; text-transform: uppercase; letter-spacing: .02em;
+  padding: 0 2px; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: clamp(12px, 3.7vw, 18px);
+  transition: background-color .12s, color .12s, transform .12s, border-color .12s;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.tile.l7 { font-size: clamp(11px, 3.3vw, 17px); }
+.tile.l8 { font-size: clamp(10px, 3vw, 16px); }
+.tile.l9 { font-size: clamp(9px, 2.7vw, 15px); }
+@media (hover: hover) { .tile:not(.sel):hover { background: var(--panel-hi); } }
+.tile.sel { background: var(--pick); color: var(--dark); border-color: var(--pick); transform: translateY(-3px); }
+.tile.shake { animation: shake .38s; }
+.tile.lift { animation: lift .42s both; }
+.tile.lift:nth-child(4n+2) { animation-delay: .05s; }
+@keyframes shake { 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { transform: none; } }
+@keyframes lift { 40% { transform: translateY(-10px); } 100% { transform: translateY(-3px); } }
+
+.row {
+  color: var(--dark); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 4px 10px; position: relative; overflow: hidden;
+}
+.row.c0 { background: var(--g0); } .row.c1 { background: var(--g1); }
+.row.c2 { background: var(--g2); } .row.c3 { background: var(--g3); }
+.row b { font-family: var(--font-display); font-size: clamp(14px, 4.2vw, 18px); letter-spacing: .08em; text-transform: uppercase; }
+.row span { font-size: clamp(12px, 3.5vw, 15px); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.row .lvl { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); opacity: .5; width: 20px; height: 20px; }
+.row.pop { animation: pop .4s both; }
+.row.missed { opacity: .82; }
+@keyframes pop { 0% { transform: scale(.92); opacity: 0; } 60% { transform: scale(1.03); } 100% { transform: none; opacity: 1; } }
+
+.status { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px 0 12px; min-height: 26px; color: var(--ink-dim); font-size: 14px; }
+.lives { display: flex; gap: 6px; }
+.lives svg { width: 22px; height: 22px; fill: var(--horizon); transition: opacity .3s, transform .3s; }
+.lives svg.gone { opacity: .16; transform: translateY(5px) rotate(18deg); }
+
+.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  background: transparent; border: 1.5px solid var(--ink-dim); border-radius: 999px;
+  padding: 10px 20px; min-height: 46px; font-weight: 600; font-size: 15px; color: var(--ink);
+}
+.btn:disabled { opacity: .38; }
+.btn.go { background: var(--horizon); border-color: var(--horizon); color: var(--dark); }
+.btn.go:disabled { background: transparent; color: var(--ink); border-color: var(--ink-dim); }
+
+.toast {
+  position: fixed; left: 50%; top: max(70px, calc(env(safe-area-inset-top, 0px) + 58px)); transform: translate(-50%, -8px);
+  background: var(--pick); color: var(--dark); font-weight: 700; font-size: 14px;
+  padding: 9px 16px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 5;
+  box-shadow: 0 6px 20px rgba(0,0,0,.35);
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+.end { margin-top: 18px; text-align: center; }
+.end h2 { font-family: var(--font-display); letter-spacing: .08em; text-transform: uppercase; font-size: 24px; margin: 0 0 4px; }
+.end p { color: var(--ink-dim); margin: 0 0 12px; font-size: 14px; }
+.trail { display: inline-grid; grid-template-columns: repeat(4, 20px); gap: 4px; margin-bottom: 16px; }
+.trail i { width: 20px; height: 20px; border-radius: 5px; display: block; }
+.trail .c0 { background: var(--g0); } .trail .c1 { background: var(--g1); }
+.trail .c2 { background: var(--g2); } .trail .c3 { background: var(--g3); }
+
+.sheet { margin-top: 10px; }
+.sheet h2 { font-family: var(--font-display); letter-spacing: .1em; text-transform: uppercase; font-size: 26px; margin: 14px 0 4px; }
+.sheet p, .sheet li { color: var(--ink-dim); font-size: 15px; }
+.sheet ul { padding-left: 20px; }
+.sheet li { margin: 6px 0; }
+.keyrow { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; color: var(--ink); }
+.keyrow i { width: 26px; height: 26px; border-radius: 7px; flex: none; }
+.plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin: 14px 0 18px; }
+.pchip {
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; height: 58px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.pchip small { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); height: 13px; }
+.pchip.won { border-color: var(--g0); } .pchip.won small { color: var(--g0); }
+.pchip.lost { border-color: var(--g2); } .pchip.lost small { color: var(--g2); }
+.pchip.part small { color: var(--g1); }
+.pchip.cur { background: var(--panel-hi); box-shadow: 0 0 0 2px var(--horizon); }
+.linkbtn { background: none; border: 0; color: var(--ink-dim); text-decoration: underline; font-size: 13px; padding: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile, .row, .lives svg, .toast { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="../../">&larr; Games</a>
+    <button class="pill" id="btnList" type="button">Puzzles</button>
+    <button class="pill" id="btnHelp" type="button">How to play</button>
+  </div>
+
+  <main id="viewGame">
+    <div class="head">
+      <h1>Flock</h1>
+      <div class="flightno" id="flightno"></div>
+    </div>
+    <p class="lede">Sixteen words, four hidden groups of four. Find the words that flock together.</p>
+    <div class="board" id="board" aria-label="Puzzle board"></div>
+    <div id="playUi">
+      <div class="status">
+        <span>Mistakes left</span>
+        <span class="lives" id="lives" role="img"></span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnShuffle" type="button">Shuffle</button>
+        <button class="btn" id="btnClear" type="button">Clear</button>
+        <button class="btn go" id="btnSubmit" type="button">Flock together</button>
+      </div>
+    </div>
+    <div class="end" id="end" hidden>
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <div><span class="trail" id="trail" role="img"></span></div>
+      <div class="actions">
+        <button class="btn" id="btnReplay" type="button">Play again</button>
+        <button class="btn go" id="btnNext" type="button">Next puzzle</button>
+      </div>
+    </div>
+  </main>
+
+  <section class="sheet" id="viewList" hidden>
+    <h2>Puzzles</h2>
+    <p id="listSummary"></p>
+    <div class="plist" id="plist"></div>
+    <div class="actions">
+      <button class="btn go" id="btnListBack" type="button">Back to puzzle</button>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btnReset" type="button">Reset all progress</button></div>
+  </section>
+
+  <section class="sheet" id="viewHelp" hidden>
+    <h2>How to play</h2>
+    <ul>
+      <li>Every puzzle hides four groups of four words that share something: a category, a meaning, or a word they all pair with.</li>
+      <li>Tap four words you think belong together, then press <b>Flock together</b>.</li>
+      <li>Some words look like they fit more than one group. Only one arrangement uses all sixteen.</li>
+      <li>Four wrong guesses and the flock scatters. If three of your four were right, you will be told you are one away.</li>
+    </ul>
+    <p>Groups are ranked by altitude, from the easiest to spot to the trickiest:</p>
+    <div class="keyrow"><i style="background:var(--g0)"></i> Runway: plain to see</div>
+    <div class="keyrow"><i style="background:var(--g1)"></i> Climb: takes a second look</div>
+    <div class="keyrow"><i style="background:var(--g2)"></i> Cruise: sneaky</div>
+    <div class="keyrow"><i style="background:var(--g3)"></i> Stratosphere: the twist</div>
+    <p>All puzzles are stored on this device and work with no connection.</p>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn go" id="btnHelpBack" type="button">Got it</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* Puzzles: blocks of four lines, "Group title|WORD,WORD,WORD,WORD",
+   ordered from the plainest group to the trickiest. */
+var RAW = `
+Parts of a plane|WING,TAIL,RUDDER,FLAP
+Birds|SWIFT,CRANE,ROBIN,FINCH
+Building site machines|DIGGER,ROLLER,LOADER,MIXER
+___ pin|SAFETY,BOBBY,BOWLING,KING
+
+Stages of a flight|CLIMB,CRUISE,DESCENT,APPROACH
+Rides for hire|TAXI,CAB,LIMO,SHUTTLE
+Parts of a staircase|LANDING,STEP,RISER,BANISTER
+Parody|TAKEOFF,SPOOF,SATIRE,LAMPOON
+
+Breakfast|PANCAKE,BAGEL,CEREAL,OMELET
+They have keys|PIANO,MAP,LOCK,LAPTOP
+Hesitate|WAFFLE,WAVER,DITHER,STALL
+___ board|SURF,CHALK,DART,CARD
+
+Shades of blue|NAVY,TEAL,COBALT,AZURE
+Card games|BRIDGE,SNAP,HEARTS,RUMMY
+Parts of a ship|DECK,HULL,KEEL,MAST
+Things you tie|KNOT,BOW,SCORE,SHOELACE
+
+Kinds of cloud|CIRRUS,CUMULUS,STRATUS,NIMBUS
+Applause|CLAP,CHEER,WHISTLE,WHOOP
+Loud noises|THUNDER,ROAR,RUMBLE,BOOM
+Do well|BLOOM,FLOURISH,PROSPER,THRIVE
+
+Planets|MARS,VENUS,SATURN,EARTH
+Golf clubs|WEDGE,PUTTER,DRIVER,WOOD
+Metals|MERCURY,IRON,TIN,LEAD
+Show the way|GUIDE,STEER,PILOT,DIRECT
+
+Weather|RAIN,SLEET,SNOW,FOG
+Brand new|RECENT,LATEST,FRESH,NEW
+Moving water|TIDE,CURRENT,SWELL,SURF
+Ways to greet|HAIL,WAVE,SALUTE,NOD
+
+Pasta|PENNE,FUSILLI,ORZO,RIGATONI
+Things you wear|SCARF,GLOVE,HAT,TIE
+Slow movers|SNAIL,SLOTH,TORTOISE,SLUG
+Hit hard|PUNCH,WALLOP,SOCK,BELT
+
+Dips and sauces|HUMMUS,PESTO,AIOLI,MAYO
+Dances|WALTZ,SALSA,RUMBA,POLKA
+They have spots|DOMINO,DICE,LADYBUG,LEOPARD
+Radio alphabet|TANGO,FOXTROT,ECHO,SIERRA
+
+Kitchen tools|WHISK,LADLE,GRATER,PEELER
+Chess pieces|ROOK,BISHOP,KNIGHT,PAWN
+Bed sizes|KING,QUEEN,TWIN,FULL
+Low steady sounds|DRONE,HUM,BUZZ,WHIR
+
+Coffee orders|LATTE,MOCHA,ESPRESSO,CORTADO
+Snakes|COBRA,VIPER,MAMBA,ADDER
+Gemstones|OPAL,PEARL,JADE,TOPAZ
+Coding languages|JAVA,PYTHON,RUBY,SWIFT
+
+At the airport|TERMINAL,RUNWAY,HANGAR,TOWER
+Send off|MAIL,SHIP,DISPATCH,POST
+Protest|PICKET,MARCH,RALLY,STRIKE
+___way|GATE,RAIL,HIGH,DRIVE
+
+Herbs|BASIL,THYME,DILL,PARSLEY
+Wise ones|SAGE,GURU,ORACLE,MENTOR
+Where money is kept|MINT,BANK,VAULT,WALLET
+Rely (on)|COUNT,DEPEND,LEAN,HINGE
+
+Dog commands|SIT,STAY,HEEL,FETCH
+Trees|OAK,ELM,BIRCH,MAPLE
+Left after a fire|ASH,EMBER,SOOT,CINDER
+Yearn|PINE,LONG,ACHE,CRAVE
+
+Fasteners|BUTTON,SNAP,CLASP,HOOK
+Collapse|BUCKLE,CAVE,FOLD,CRUMPLE
+Bits of a citrus fruit|PEEL,PITH,RIND,PIP
+Energy|ZIP,VIM,PEP,ZEST
+
+Winds|GUST,GALE,SQUALL,ZEPHYR
+A tiny amount|HINT,DASH,PINCH,SPECK
+Put pencil to paper|SKETCH,DOODLE,TRACE,DRAFT
+Easy job|BREEZE,CINCH,SNAP,PICNIC
+
+On the bed|SHEET,PILLOW,QUILT,BLANKET
+Journeys|TOUR,CRUISE,TREK,VOYAGE
+Jump|LEAP,HOP,BOUND,SPRING
+Lose your footing|FALL,STUMBLE,SLIP,TRIP
+
+Fish|PIKE,PERCH,TROUT,COD
+Singing voices|BASS,TENOR,ALTO,SOPRANO
+Parts of a shoe|SOLE,HEEL,TONGUE,LACE
+Complain|CARP,GRIPE,MOAN,GROUSE
+
+Baseball kit|MITT,HELMET,CLEATS,BASE
+Out at night|BAT,OWL,MOTH,FIREFLY
+Qualities of sound|PITCH,TONE,VOLUME,TEMPO
+Pester|BADGER,HOUND,NAG,BUG
+
+Currencies|EURO,PESO,FRANC,RUPEE
+In the toolbox|SAW,DRILL,WRENCH,CHISEL
+Strike again and again|POUND,BEAT,THUMP,HAMMER
+A craving|YEN,ITCH,URGE,THIRST
+
+In the sky|SUN,MOON,COMET,PLANET
+Parts of a fish|FIN,GILL,TAIL,SPINE
+On a map|SCALE,COMPASS,GRID,KEY
+Famous figure|STAR,ICON,IDOL,LEGEND
+
+Kinds of bread|RYE,PITA,NAAN,SOURDOUGH
+Shellfish|OYSTER,MUSSEL,SCALLOP,SHRIMP
+Male animals|STAG,BULL,ROOSTER,RAM
+Slang for money|DOUGH,BREAD,CLAMS,BUCKS
+
+Board games|CHESS,CHECKERS,GO,LUDO
+Road signs|STOP,YIELD,DETOUR,MERGE
+Join together|BLEND,FUSE,UNITE,MELD
+Put up with|BEAR,STAND,STOMACH,ABIDE
+
+Citrus fruit|ORANGE,LIME,POMELO,YUZU
+Farmyard birds|CHICKEN,GOOSE,QUAIL,DUCK
+Steer clear of|DODGE,EVADE,SIDESTEP,SKIRT
+A total flop|LEMON,DUD,BUST,TURKEY
+
+Music genres|JAZZ,FOLK,COUNTRY,BLUES
+Fizzy drinks|POP,SODA,COLA,SELTZER
+Stones|PEBBLE,BOULDER,GRAVEL,ROCK
+The heart of something|SOUL,HEART,CORE,SPIRIT
+
+Sewing box|NEEDLE,THREAD,THIMBLE,BOBBIN
+Kitchen drawer|KNIFE,LADLE,TONGS,WHISK
+Cuddle|SPOON,HUG,SNUGGLE,NESTLE
+Chess tactics|FORK,PIN,SKEWER,GAMBIT
+
+They have wings|BIRD,ANGEL,DRAGON,FAIRY
+Poker words|PAIR,BLUFF,ANTE,FOLD
+Level|EVEN,FLAT,SMOOTH,FLUSH
+Woodworking tools|PLANE,CHISEL,LATHE,SANDER
+
+Dog breeds|POODLE,BEAGLE,COLLIE,CORGI
+In the lab|BEAKER,FLASK,PIPETTE,BURNER
+Athletes|BOXER,JOCKEY,ROWER,FENCER
+Rough voiced|HUSKY,GRUFF,RASPY,HOARSE
+
+Flowers|LILY,DAISY,TULIP,POPPY
+Parts of the eye|IRIS,LENS,CORNEA,RETINA
+Students|PUPIL,SCHOLAR,LEARNER,TRAINEE
+Went up|ROSE,CLIMBED,SOARED,ASCENDED
+
+Tennis words|SERVE,VOLLEY,LOB,DEUCE
+Fire starters|MATCH,LIGHTER,FLINT,SPARK
+In a deck of cards|ACE,JACK,JOKER,QUEEN
+Hold dear|LOVE,ADORE,CHERISH,PRIZE
+
+Desk tech|KEYBOARD,SCREEN,WEBCAM,ROUTER
+Rodents|MOUSE,VOLE,HAMSTER,GERBIL
+Lizards|MONITOR,GECKO,IGUANA,SKINK
+Informers|RAT,SNITCH,MOLE,FINK
+
+Salad greens|KALE,SPINACH,CHARD,CRESS
+Hardware|SCREW,WASHER,NAIL,BOLT
+Go fast|ZOOM,DART,RACE,ROCKET
+Enthusiast|NUT,BUFF,FAN,GEEK
+
+Garden tools|HOE,RAKE,TROWEL,SHEARS
+Sandwiches|SUB,MELT,PANINI,WRAP
+Exchange|SWAP,SWITCH,TRADE,BARTER
+Card suits|CLUB,HEART,DIAMOND,SPADE
+
+Hair care|COMB,BRUSH,CLIP,ROLLER
+Sweetheart|DEAR,DARLING,SWEETIE,BABE
+From the bees|HONEY,HIVE,WAX,STING
+___ moon|FULL,BLUE,HARVEST,HALF
+
+Punctuation|COMMA,HYPHEN,COLON,BRACKET
+Track events|DASH,RELAY,HURDLES,MARATHON
+Stretches of time|PERIOD,ERA,AGE,EPOCH
+Come into your own|MATURE,RIPEN,MELLOW,DEVELOP
+
+Around the house|YARD,LAWN,PATIO,PORCH
+Poetry|METER,RHYME,VERSE,STANZA
+Lengths|FOOT,MILE,LEAGUE,FATHOM
+Move slowly|INCH,CREEP,CRAWL,EDGE
+
+Hats|BERET,FEDORA,BEANIE,BOWLER
+For pouring|PITCHER,JUG,CARAFE,DECANTER
+On the team|KEEPER,STRIKER,CATCHER,WINGER
+Upper limit|CAP,CEILING,CURB,LID
+
+Watching TV|CHANNEL,REMOTE,VOLUME,ANTENNA
+Bodies of water|LAKE,POND,GULF,STRAIT
+Dog noises|BAY,HOWL,YELP,WHINE
+In good health|SOUND,FIT,HALE,WELL
+
+Spice rack|CUMIN,NUTMEG,GINGER,CLOVE
+In the bathroom|SINK,TUB,MIRROR,TOWEL
+Go down|DROP,DIP,SLUMP,SLIDE
+Bombard|PEPPER,PELT,SHOWER,BLITZ
+
+Times of day|DAWN,DUSK,MIDNIGHT,SUNRISE
+Boats|CANOE,FERRY,YACHT,RAFT
+Carry|HAUL,TOTE,LUG,CART
+Same forwards and backwards|KAYAK,RADAR,ROTOR,NOON
+
+Cheeses|BRIE,FETA,GOUDA,SWISS
+Pastries|DANISH,ECLAIR,TART,STRUDEL
+Make it shine|POLISH,BUFF,WAX,GLOSS
+Languages|DUTCH,FRENCH,GREEK,THAI
+
+Big cats|LION,TIGER,PUMA,JAGUAR
+Star signs|CRAB,SCORPION,ARCHER,TWINS
+Shove|RAM,BUMP,JOSTLE,NUDGE
+Nonsense|BULL,BUNK,HOGWASH,DRIVEL
+
+Sweet treats|TOFFEE,CARAMEL,NOUGAT,TRUFFLE
+Instruments|HARP,FLUTE,BANJO,OBOE
+Jobs|NURSE,PILOT,CHEF,VET
+Tamper with|FUDGE,FIDDLE,DOCTOR,RIG
+
+Fabrics|SILK,LINEN,DENIM,VELVET
+Old sayings|ADAGE,MAXIM,PROVERB,MOTTO
+Took in|FELT,HEARD,TASTED,SAW
+___worm|BOOK,EARTH,GLOW,TAPE
+
+Football|PUNT,FUMBLE,BLITZ,HUDDLE
+Card table|DECK,DEAL,SHUFFLE,TRICK
+On a clock|DIAL,CHIME,PENDULUM,HAND
+Stand up to|FACE,BRAVE,DEFY,TACKLE
+
+Parts of a plant|STEM,ROOT,PETAL,THORN
+Friend|PAL,MATE,CHUM,BUD
+Parts of a hand|PALM,KNUCKLE,WRIST,FINGER
+Flick through|THUMB,LEAF,FLIP,SKIM
+
+Stories|TALE,FABLE,MYTH,SAGA
+On a mountain|PEAK,RIDGE,SUMMIT,SLOPE
+The finest|BEST,PRIME,CHOICE,ELITE
+Things you spin|WEB,YARN,TOP,RECORD
+
+Coins|PENNY,NICKEL,DIME,QUARTER
+Tiny|MINUTE,WEE,PETITE,SLIGHT
+Fractions|HALF,THIRD,FIFTH,TENTH
+On a gear stick|FIRST,SECOND,REVERSE,NEUTRAL
+
+Parts of a tree|BRANCH,TWIG,BARK,ROOT
+Bags|DUFFEL,BACKPACK,SATCHEL,HOLDALL
+In court|CASE,TRIAL,SUIT,HEARING
+Parts of a car|HOOD,BUMPER,FENDER,TRUNK
+
+Birds of prey|FALCON,OSPREY,BUZZARD,CONDOR
+Golf scores|EAGLE,BIRDIE,PAR,BOGEY
+Things you fly|KITE,FLAG,DRONE,BALLOON
+Sell|HAWK,PEDDLE,VEND,FLOG
+
+Musical groups|BAND,DUO,CHOIR,TRIO
+Jewelry|CHAIN,STUD,BROOCH,PENDANT
+Phone someone|RING,BUZZ,CALL,DIAL
+Enchant|CHARM,DAZZLE,BEWITCH,ENTRANCE
+
+Dance styles|BALLET,JIVE,SWING,DISCO
+Plumbing|DRAIN,VALVE,TAP,FAUCET
+Wear out|TIRE,SAP,WEARY,FATIGUE
+Decorate a cake|ICE,FROST,GLAZE,PIPE
+
+On the snow and ice|SKI,SLED,LUGE,SKATE
+Smile|GRIN,SMIRK,SIMPER,BEAM
+A little light|RAY,SHAFT,GLIMMER,GLEAM
+They have poles|MAGNET,TENT,GLOBE,BATTERY
+
+At your seat|TRAY,ARMREST,HEADREST,POCKET
+At the supermarket|CART,CHECKOUT,SHELF,FREEZER
+At a wedding|AISLE,VEIL,VOWS,BOUQUET
+On a computer screen|WINDOW,MENU,ICON,CURSOR
+
+Sleep|NAP,DOZE,SNOOZE,SLUMBER
+Workforce|STAFF,CREW,TEAM,SQUAD
+Forbid|BAN,BLOCK,PROHIBIT,VETO
+On sheet music|REST,NOTE,CLEF,BAR
+
+Baby animals|CUB,FOAL,PUP,JOEY
+Parts of a leg|CALF,SHIN,KNEE,THIGH
+Cuts of meat|LOIN,SHANK,CHOP,BRISKET
+Tease|KID,RIB,JOSH,NEEDLE
+
+Shades of red|SCARLET,CRIMSON,RUBY,CHERRY
+Art supplies|CHALK,CRAYON,PASTEL,INK
+Building materials|BRICK,TILE,CEMENT,TIMBER
+Shades of gray|SLATE,SMOKE,CHARCOAL,PEWTER
+
+Went away|LEFT,WENT,FLED,EXITED
+Correct|RIGHT,TRUE,EXACT,PROPER
+Aboard a ship|PORT,STARBOARD,BOW,HELM
+Strict|STERN,HARSH,FIRM,RIGID
+
+Wonderful thing|PEACH,GEM,DREAM,TREASURE
+Stone fruit|PLUM,CHERRY,APRICOT,MANGO
+Things you pick|LOCK,GUITAR,TEAM,POCKET
+___ tree|FAMILY,SHOE,PALM,DECISION
+
+AIR___|PORT,CRAFT,MAIL,FIELD
+SKY___|LINE,SCRAPER,DIVE,LARK
+SUN___|BURN,DIAL,SCREEN,TAN
+MOON___|BEAM,WALK,STONE,LIGHT
+`;
+
+var PUZZLES = RAW.trim().split(/\n\s*\n/).map(function (block) {
+  return block.trim().split('\n').map(function (line) {
+    var parts = line.split('|');
+    return { t: parts[0].trim(), w: parts[1].split(',').map(function (s) { return s.trim(); }) };
+  });
+});
+var N = PUZZLES.length;
+var MAX_MISTAKES = 4;
+var KEY = 'flock.v1';
+var PLANE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12c0-.9-.7-1.6-1.6-1.6h-5.2L9.6 3H7.4l2.5 7.4H5.6L3.9 8.2H2.3l1 3.8-1 3.8h1.6l1.7-2.2h4.3L7.4 21h2.2l5.1-7.4h5.2c.9 0 1.6-.7 1.6-1.6z"/></svg>';
+
+var $ = function (id) { return document.getElementById(id); };
+var store = load();
+var g = null;          // live state of the open puzzle
+var sel = [];          // selected words
+var busy = false;
+var epoch = 0;         // bumped by every open(); pending guess timers check it
+var toastTimer = 0;
+
+function load() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!s || typeof s !== 'object') s = {};
+  if (typeof s.cur !== 'number' || s.cur < 0 || s.cur >= N || s.cur % 1) s.cur = 0;
+  if (!s.saves || typeof s.saves !== 'object') s.saves = {};
+  return s;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+}
+function shuffled(a) {
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function groupOf(id, word) {
+  var p = PUZZLES[id];
+  for (var i = 0; i < 4; i++) if (p[i].w.indexOf(word) >= 0) return i;
+  return -1;
+}
+function fresh(id) {
+  var words = [];
+  PUZZLES[id].forEach(function (grp) { words = words.concat(grp.w); });
+  return { order: shuffled(words), solved: [], guesses: [], mistakes: 0, done: null };
+}
+function valid(id, s) {
+  if (!s || !Array.isArray(s.order) || !Array.isArray(s.solved) || !Array.isArray(s.guesses)) return false;
+  if (s.done !== null && s.done !== 'won' && s.done !== 'lost') return false;
+  if (typeof s.mistakes !== 'number' || s.mistakes < 0 || s.mistakes > MAX_MISTAKES) return false;
+  var seen = {};
+  for (var i = 0; i < s.solved.length; i++) {
+    var gi = s.solved[i];
+    if (gi !== 0 && gi !== 1 && gi !== 2 && gi !== 3) return false;
+    if (seen['g' + gi]) return false;
+    seen['g' + gi] = 1;
+  }
+  if (s.order.length !== 16 - 4 * s.solved.length) return false;
+  for (i = 0; i < s.order.length; i++) {
+    var gw = groupOf(id, s.order[i]);
+    if (gw < 0 || seen['g' + gw] || seen['w' + s.order[i]]) return false;
+    seen['w' + s.order[i]] = 1;
+  }
+  for (i = 0; i < s.guesses.length; i++) {
+    var gu = s.guesses[i];
+    if (!Array.isArray(gu) || gu.length !== 4) return false;
+    for (var k = 0; k < 4; k++) if (groupOf(id, gu[k]) < 0) return false;
+  }
+  if (s.done === 'won' && s.solved.length !== 4) return false;
+  if (s.done === 'lost' && s.mistakes !== MAX_MISTAKES) return false;
+  if (s.done === null && (s.solved.length === 4 || s.mistakes === MAX_MISTAKES)) return false;
+  return true;
+}
+function open(id) {
+  store.cur = id;
+  var s = store.saves[id];
+  if (!valid(id, s)) { s = fresh(id); store.saves[id] = s; }
+  g = s;
+  epoch++;
+  sel = [];
+  busy = false;
+  save();
+  show('viewGame');
+  render(false);
+}
+
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function rowHtml(gi, cls) {
+  var grp = PUZZLES[store.cur][gi];
+  return '<div class="row c' + gi + (cls ? ' ' + cls : '') + '"><b>' + esc(grp.t) + '</b><span>' + esc(grp.w.join(', ')) + '</span></div>';
+}
+function render(popLast) {
+  var id = store.cur;
+  $('flightno').textContent = 'Flight ' + (id + 1) + ' of ' + N;
+  var html = '';
+  g.solved.forEach(function (gi, i) {
+    html += rowHtml(gi, popLast && i === g.solved.length - 1 ? 'pop' : '');
+  });
+  if (g.done === 'lost') {
+    for (var gi = 0; gi < 4; gi++) if (g.solved.indexOf(gi) < 0) html += rowHtml(gi, 'missed pop');
+  } else if (g.order.length) {
+    html += '<div class="grid" id="grid">';
+    g.order.forEach(function (w) {
+      var L = w.length >= 9 ? ' l9' : w.length === 8 ? ' l8' : w.length === 7 ? ' l7' : '';
+      var on = sel.indexOf(w) >= 0;
+      html += '<button type="button" class="tile' + L + (on ? ' sel' : '') + '" aria-pressed="' + on + '" data-w="' + esc(w) + '">' + esc(w) + '</button>';
+    });
+    html += '</div>';
+  }
+  $('board').innerHTML = html;
+
+  var left = MAX_MISTAKES - g.mistakes, lives = '';
+  for (var i = 0; i < MAX_MISTAKES; i++) lives += PLANE.replace('<svg', '<svg class="' + (i < left ? '' : 'gone') + '"');
+  $('lives').innerHTML = lives;
+  $('lives').setAttribute('aria-label', left + ' of ' + MAX_MISTAKES);
+
+  $('playUi').hidden = !!g.done;
+  $('end').hidden = !g.done;
+  if (g.done) renderEnd();
+  syncButtons();
+}
+function syncButtons() {
+  $('btnSubmit').disabled = busy || sel.length !== 4;
+  $('btnClear').disabled = busy || sel.length === 0;
+  $('btnShuffle').disabled = busy;
+}
+function renderEnd() {
+  var won = g.done === 'won';
+  $('endTitle').textContent = won ? (g.mistakes === 0 ? 'Perfect flock' : 'Flock complete') : 'Scattered';
+  $('endText').textContent = won
+    ? (g.mistakes === 0 ? 'All four groups with no mistakes.' : 'Solved with ' + g.mistakes + (g.mistakes === 1 ? ' mistake.' : ' mistakes.'))
+    : 'Out of guesses. Here is how the words group up.';
+  var id = store.cur, t = '';
+  g.guesses.forEach(function (gu) {
+    gu.forEach(function (w) { t += '<i class="c' + groupOf(id, w) + '"></i>'; });
+  });
+  $('trail').innerHTML = t;
+  $('trail').setAttribute('aria-label', g.guesses.length + (g.guesses.length === 1 ? ' guess' : ' guesses'));
+  $('btnNext').hidden = nextId() < 0;
+}
+function nextId() {
+  for (var k = 1; k <= N; k++) {
+    var id = (store.cur + k) % N, s = store.saves[id];
+    if (!s || !s.done) return id === store.cur ? -1 : id;
+  }
+  return -1;
+}
+
+function toast(msg) {
+  var el = $('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('on'); }, 1700);
+}
+function tiles(words) {
+  return Array.prototype.filter.call(document.querySelectorAll('#grid .tile'), function (b) {
+    return words.indexOf(b.getAttribute('data-w')) >= 0;
+  });
+}
+function toggle(w) {
+  if (busy || g.done) return;
+  var i = sel.indexOf(w);
+  if (i >= 0) sel.splice(i, 1);
+  else if (sel.length < 4) sel.push(w);
+  else return;
+  var b = tiles([w])[0];
+  if (b) { b.classList.toggle('sel', i < 0); b.setAttribute('aria-pressed', String(i < 0)); }
+  syncButtons();
+}
+function sameSet(a, b) {
+  return a.slice().sort().join('|') === b.slice().sort().join('|');
+}
+function submit() {
+  if (busy || g.done || sel.length !== 4) return;
+  var id = store.cur, pick = sel.slice(), mine = epoch;   // timers below only act if no puzzle was opened since
+  for (var i = 0; i < g.guesses.length; i++) {
+    if (sameSet(g.guesses[i], pick)) { toast('Already tried that one'); return; }
+  }
+  var counts = [0, 0, 0, 0];
+  pick.forEach(function (w) { counts[groupOf(id, w)]++; });
+  var best = Math.max.apply(null, counts);
+  g.guesses.push(pick);
+  busy = true;
+  syncButtons();
+
+  if (best === 4) {
+    var gi = counts.indexOf(4);
+    g.solved.push(gi);
+    g.order = g.order.filter(function (w) { return pick.indexOf(w) < 0; });
+    var lastGi = -1;                        // the last group follows automatically
+    if (g.solved.length === 3) lastGi = [0, 1, 2, 3].filter(function (x) { return g.solved.indexOf(x) < 0; })[0];
+    if (g.solved.length === 4) g.done = 'won';
+    save();
+    tiles(pick).forEach(function (b) { b.classList.add('lift'); });
+    setTimeout(function () {
+      if (epoch !== mine) return;
+      sel = [];
+      busy = false;
+      render(true);
+      if (lastGi >= 0) {
+        busy = true; syncButtons();
+        setTimeout(function () {
+          if (epoch !== mine) return;
+          g.solved.push(lastGi); g.order = []; g.done = 'won';
+          save(); busy = false; render(true);
+        }, 420);
+      }
+    }, 430);
+  } else {
+    g.mistakes++;
+    if (g.mistakes >= MAX_MISTAKES) g.done = 'lost';
+    save();
+    tiles(pick).forEach(function (b) { b.classList.add('shake'); });
+    if (!g.done && best === 3) toast('One away');
+    setTimeout(function () {
+      if (epoch !== mine) return;
+      busy = false;
+      if (g.done) sel = [];
+      render(false);
+    }, 430);
+  }
+}
+
+function show(view) {
+  ['viewGame', 'viewList', 'viewHelp'].forEach(function (v) { $(v).hidden = v !== view; });
+  window.scrollTo(0, 0);
+}
+function renderList() {
+  var html = '', wins = 0;
+  for (var id = 0; id < N; id++) {
+    var s = store.saves[id], cls = '', note = '';
+    if (s && s.done === 'won') { cls = ' won'; note = s.mistakes === 0 ? 'Perfect' : 'Solved'; wins++; }
+    else if (s && s.done === 'lost') { cls = ' lost'; note = 'Missed'; }
+    else if (s && Array.isArray(s.guesses) && s.guesses.length) { cls = ' part'; note = 'Started'; }
+    if (id === store.cur) cls += ' cur';
+    html += '<button type="button" class="pchip' + cls + '" data-id="' + id + '" aria-label="Flight ' + (id + 1) + (note ? ', ' + note : '') + '">' + (id + 1) + '<small>' + note + '</small></button>';
+  }
+  $('plist').innerHTML = html;
+  $('listSummary').textContent = wins + ' of ' + N + ' solved. They get harder as the numbers climb, roughly.';
+}
+
+$('board').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('.tile') : null;
+  if (b) toggle(b.getAttribute('data-w'));
+});
+$('btnSubmit').addEventListener('click', submit);
+$('btnClear').addEventListener('click', function () { if (!busy) { sel = []; render(false); } });
+$('btnShuffle').addEventListener('click', function () {
+  if (busy || g.done) return;
+  g.order = shuffled(g.order); save(); render(false);
+});
+$('btnNext').addEventListener('click', function () { var n = nextId(); if (n >= 0) open(n); });
+$('btnReplay').addEventListener('click', function () {
+  store.saves[store.cur] = fresh(store.cur); open(store.cur);
+});
+$('btnList').addEventListener('click', function () { renderList(); show('viewList'); });
+$('btnHelp').addEventListener('click', function () { show('viewHelp'); });
+$('btnListBack').addEventListener('click', function () { show('viewGame'); });
+$('btnHelpBack').addEventListener('click', function () { show('viewGame'); });
+$('plist').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('.pchip') : null;
+  if (b) open(+b.getAttribute('data-id'));
+});
+var resetArmed = 0;
+$('btnReset').addEventListener('click', function () {
+  var now = Date.now();
+  if (now - resetArmed > 4000) { resetArmed = now; this.textContent = 'Tap again to erase all progress'; return; }
+  resetArmed = 0; this.textContent = 'Reset all progress';
+  store = { cur: 0, saves: {} };
+  open(0);
+});
+
+window.__flock = {
+  puzzles: PUZZLES,
+  state: function () { return { id: store.cur, g: g, sel: sel.slice(), busy: busy }; },
+  open: open
+};
+
+var firstRun = false;
+try { firstRun = !localStorage.getItem(KEY); } catch (e) {}
+open(store.cur);
+if (firstRun) show('viewHelp');
+})();
+</script>
+</body>
+</html>
