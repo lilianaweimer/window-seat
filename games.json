@@ -71,6 +71,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "puddlejumper",
+      "title": "Puddle Jumper",
+      "blurb": "Tap to climb and thread your plane through the cloud towers.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "crosswinds",
       "title": "Crosswinds",
       "blurb": "Word search. Trace hidden words across a fresh grid.",
