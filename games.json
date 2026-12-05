@@ -36,6 +36,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "sunshower",
+      "title": "Sunshower",
+      "blurb": "Drop and merge the weather, from dewdrop to sun.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "skytiles",
       "title": "Skytiles",
       "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
