@@ -29,6 +29,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "traytable",
+      "title": "Tray Table",
+      "blurb": "Chess, checkers and reversi against the computer or a friend.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "updraft",
       "title": "Updraft",
       "blurb": "Slide and merge matching tiles to climb as high as you can.",
