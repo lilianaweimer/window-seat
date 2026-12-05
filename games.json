@@ -78,6 +78,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "clearskies",
+      "title": "Clear Skies",
+      "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "updraft",
       "title": "Updraft",
       "blurb": "Slide and merge matching tiles to climb as high as you can.",
