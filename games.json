@@ -64,6 +64,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "layover",
+      "title": "Layover",
+      "blurb": "Link matching airports with routes that fill the whole sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "clearskies",
       "title": "Clear Skies",
       "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
