@@ -92,6 +92,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "trivia",
+      "title": "Tailwind",
+      "blurb": "Sky-high trivia. Answer fast and ride a tailwind streak.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "solitaire",
       "title": "Red Eye",
       "blurb": "Klondike, FreeCell and Spider solitaire for the overnight flight.",
