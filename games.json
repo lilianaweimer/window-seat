@@ -31,6 +31,16 @@
       ]
     },
     {
+      "slug": "compassrose",
+      "title": "Compass Rose",
+      "blurb": "Chain words around the compass until every letter is visited.",
+      "icon": "icon.svg",
+      "files": [
+        "icon.svg",
+        "WORDLIST-NOTICE.txt"
+      ]
+    },
+    {
       "slug": "snake",
       "title": "Contrail",
       "blurb": "Steer a paper plane and don't cross your own growing contrail.",

@@ -43,6 +43,7 @@ Everything for a game lives in its own folder, so two games being added at the s
 - **Cloudbreak** (`games/cloudbreak/`): Aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
 - **Aloft** (`games/aloft/`): Launch balloons, match three, clear the sky before the storm drops.
 - **Clear Skies** (`games/clearskies/`): Sling sunbeams at storm cloud forts and knock them flat.
+- **Compass Rose** (`games/compassrose/`): Chain words around the compass until every letter is visited.
 - **Contrail** (`games/snake/`): Steer a paper plane to the beacons with swipes or arrow keys. Each beacon lengthens your contrail and speeds you up. The flight ends if you cross your trail or leave the sky.
 - **Crosswinds** (`games/crosswinds/`): Word search. Trace hidden words across a fresh grid.
 - **Formation** (`games/formation/`): Make words from seven letters. Every word needs the lead letter.
