@@ -30,7 +30,7 @@ html, body { height: 100%; }
 html { padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 body {
   margin: 0;
-  background: radial-gradient(120% 80% at 50% 110%, #4a3566 0%, var(--sky-mid) 38%, var(--sky-deep) 75%) fixed var(--sky-deep);
+  background: var(--sky-deep);
   color: var(--ink);
   font: 14px/1.35 var(--font-body);
   overflow: hidden;
@@ -39,6 +39,8 @@ body {
   -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* The backdrop sits on its own fixed layer: a fixed background on the body is repainted on every scroll frame on phones. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background: radial-gradient(120% 80% at 50% 110%, #4a3566 0%, var(--sky-mid) 38%, var(--sky-deep) 75%); }
 .app {
   height: 100%;
   max-width: 720px;
@@ -478,7 +480,7 @@ function updateHud() {
 /* ---------- Layout ---------- */
 let cell = 24, dpr = 1, sideW = 100, bgCache = null;
 function layout() {
-  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = stage.clientWidth, h = stage.clientHeight, gap = 10;
   const wide = h < 420 && w > h * 1.5;
   side.classList.toggle('wide', wide);

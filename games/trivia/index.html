@@ -28,10 +28,6 @@
 html, body { height: 100%; }
 body {
   margin: 0;
-  background:
-    radial-gradient(120% 60% at 50% 115%, rgba(242,165,107,.38), rgba(242,165,107,0) 60%),
-    linear-gradient(#0c1433, var(--sky-deep) 35%, var(--sky-mid));
-  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font);
   font-size: 16px;
@@ -39,6 +35,9 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
+/* The backdrop sits on its own fixed layer: a fixed background on the body is repainted on every scroll frame on phones. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background: radial-gradient(120% 60% at 50% 115%, rgba(242,165,107,.38), rgba(242,165,107,0) 60%),
+    linear-gradient(#0c1433, var(--sky-deep) 35%, var(--sky-mid)); }
 .app {
   min-height: 100%;
   max-width: 600px;

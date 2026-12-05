@@ -17,19 +17,18 @@ html,body{margin:0;height:100%}
 html{background:#182a57}
 body{
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
-  background:
-    radial-gradient(1.5px 1.5px at 12% 18%,#fff8 50%,transparent 51%),
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+  overscroll-behavior:none;
+}
+/* The backdrop sits on its own fixed layer: a fixed background on the body is repainted on every scroll frame on phones. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background: radial-gradient(1.5px 1.5px at 12% 18%,#fff8 50%,transparent 51%),
     radial-gradient(1px 1px at 78% 9%,#fff9 50%,transparent 51%),
     radial-gradient(1.5px 1.5px at 62% 31%,#fff6 50%,transparent 51%),
     radial-gradient(1px 1px at 31% 44%,#fff7 50%,transparent 51%),
     radial-gradient(1px 1px at 90% 52%,#fff6 50%,transparent 51%),
     radial-gradient(1.5px 1.5px at 8% 71%,#fff5 50%,transparent 51%),
     radial-gradient(1px 1px at 47% 83%,#fff6 50%,transparent 51%),
-    linear-gradient(180deg,var(--bg0),var(--bg1));
-  background-attachment:fixed;
-  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
-  overscroll-behavior:none;
-}
+    linear-gradient(180deg,var(--bg0),var(--bg1)); }
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
 .wrap{max-width:720px;margin:0 auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom));min-height:100%}

@@ -9,6 +9,7 @@ const SHELL = [
   'favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'fonts/fonts.css', 'fonts/chakra-petch-500.woff2', 'fonts/chakra-petch-700.woff2', 'fonts/rubik.woff2'
 ];
+const SYNC_LANES = 6;
 const abs = path => new URL(path, SCOPE).href;
 const stamp = res => res ? (res.headers.get('etag') || res.headers.get('last-modified') || res.headers.get('content-length')) : null;
 
@@ -49,15 +50,24 @@ async function doSync() {
   ])];
   const failed = [], changed = [];
   let done = 0;
-  await Promise.all(urls.map(async url => {
+  const check = async url => {
     try {
       const res = await fetch(url, { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status);
       const before = await cache.match(url);
+      /* A file whose ETag matches the saved copy is not written again, so a repeat visit does almost no storage work. */
+      const tag = res.headers.get('etag');
+      const same = before && tag && before.headers.get('etag') === tag;
       if (before && stamp(before) !== stamp(res)) changed.push(url);
-      await cache.put(url, await plain(res));
+      if (same) { if (res.body) res.body.cancel().catch(() => {}); }
+      else await cache.put(url, await plain(res));
     } catch (e) { failed.push(url); }
     tell({ type: 'sync-progress', done: ++done, total: urls.length });
+  };
+  /* A few files at a time. Fetching everything at once competes with the page for the phone's attention while it scrolls. */
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(SYNC_LANES, urls.length) }, async () => {
+    while (next < urls.length) await check(urls[next++]);
   }));
   const result = { type: 'sync-done', total: urls.length, failed, changed, shellChanged: changed.includes(abs('./')), listChanged: changed.includes(abs('games.json')) };
   await tell(result);
