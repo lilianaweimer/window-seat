@@ -15,6 +15,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "stratus",
+      "title": "Stratus",
+      "blurb": "Stack falling cloud tiles into full layers to clear the sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "jetstream",
       "title": "Jetstream",
       "blurb": "Swap balloons, kites and stars to chain matches across the sky.",
