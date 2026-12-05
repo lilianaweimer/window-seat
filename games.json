@@ -85,6 +85,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "skytiles",
+      "title": "Skytiles",
+      "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "snake",
       "title": "Contrail",
       "blurb": "Steer a paper plane and don't cross your own growing contrail.",
