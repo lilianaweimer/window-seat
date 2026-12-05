@@ -614,13 +614,14 @@ const WORDS_CODED = "0aardvark8s1back4us6es3ft3lone7s3ndon7ed7s3se5d5ment5s4h5ed
       if (i === puzzle.index) { b.setAttribute('aria-current', 'true'); current = b; }
       b.addEventListener('click', function () {
         $('listSheet').classList.remove('open');
-        if (i !== puzzle.index) load(i, false);
+        // a finished flight starts over on its next board; an unfinished one resumes
+        if (i !== puzzle.index) load(i, isComplete(i));
         else if (solved()) load(i, true);
         tileEls[0].focus({ preventScroll: true });
       });
       host.appendChild(b);
     });
-    $('listSummary').textContent = doneCount + ' of ' + PUZZLES.length + ' solved. Pick a solved flight again to replay it on a fresh board.';
+    $('listSummary').textContent = doneCount + ' of ' + PUZZLES.length + ' solved. Pick a solved flight to replay it on a fresh board.';
     openSheet($('listSheet'), current);
     if (current) current.scrollIntoView({ block: 'center' });
   }
