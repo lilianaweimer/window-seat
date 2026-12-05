@@ -69,6 +69,13 @@
       "blurb": "Link matching airports with routes that fill the whole sky.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "puddlejumper",
+      "title": "Puddle Jumper",
+      "blurb": "Tap to climb and thread your plane through the cloud towers.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
