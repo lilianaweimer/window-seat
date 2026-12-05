@@ -29,6 +29,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "traytable",
+      "title": "Tray Table",
+      "blurb": "Chess, checkers and reversi against the computer or a friend.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "clearskies",
       "title": "Clear Skies",
       "blurb": "Sling sunbeams at storm cloud forts and knock them flat.",
