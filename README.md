@@ -28,6 +28,7 @@ Live at https://lilianaweimer.github.io/window-seat/
 - **Cloudbreak** (`games/cloudbreak/`): aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
 - **Skytiles** (`games/skytiles/`): clear a stack of sky tiles by matching free pairs. A tile is free when nothing is on top of it and its left or right side is open. Six layouts, with hint, undo and shuffle, and every deal can be cleared.
 - **Stratus** (`games/stratus/`): steer falling cloud tiles into full layers to clear them. Arrow keys or drag to move, tap or Up to turn, Space or a downward flick to drop. The game ends when the stack reaches the top.
+- **Jetstream** (`games/jetstream/`): a match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.
 
 ## Running it locally
 
