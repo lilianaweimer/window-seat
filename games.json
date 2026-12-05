@@ -50,6 +50,13 @@
       "files": ["icon.svg"]
     },
     {
+      "slug": "nonogram",
+      "title": "Landing Lights",
+      "blurb": "Light the runway squares to reveal hidden sky pictures.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "headwind",
       "title": "Headwind",
       "blurb": "Build weather stations to turn storms back from the runway.",
