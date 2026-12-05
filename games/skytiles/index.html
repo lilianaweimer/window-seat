@@ -64,10 +64,17 @@ body {
   background: linear-gradient(155deg, #fffdf4 0%, #f4ecd6 60%, #e9dfc2 100%);
   border: 1px solid #a8956a;
   box-shadow: var(--side);
-  transition: filter .15s ease;
 }
 .tile svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.shade .tile.blocked .body { filter: brightness(.66) saturate(.75); }
+/* Blocked tiles are dimmed with a flat tint over the face and darker side colours.
+   A CSS filter here gave every blocked tile its own offscreen layer, dozens per board,
+   which is slow to draw on phones each time the board changes. */
+.tile .body::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  background: rgba(22, 20, 34, .37); opacity: 0; transition: opacity .15s ease;
+}
+.shade .tile.blocked .body::after { opacity: 1; }
+.shade .tile.blocked .body { box-shadow: var(--side-dim); }
 .tile.blocked { cursor: default; }
 .tile.sel .body { background: linear-gradient(155deg, #fff7c9, #ffd869); border-color: #c77a12; box-shadow: var(--side), 0 0 0 3px #ff9d2e; }
 .tile.hint .body { animation: hint .55s ease-in-out infinite alternate; }
@@ -138,7 +145,7 @@ body {
   .btn { min-height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tile, .tile .body { transition: none; }
+  .tile, .tile .body, .tile .body::after { transition: none; }
   .tile.hint .body { animation: none; box-shadow: var(--side), 0 0 0 4px #25c6a0; }
   .tile.nope { animation: none; }
 }
@@ -428,9 +435,13 @@ function layout() {
   var th = Math.round(tw * R / 2) * 2, d = Math.max(2, Math.round(tw * 0.1));
   var W = cols * tw + (maxZ + 1) * d, H = rows * th + (maxZ + 1) * d;
   var side = [];
-  for (var s = 1; s <= d; s++) side.push(s + 'px ' + s + 'px 0 ' + (s === d ? '#7d6740' : '#cdb786'));
-  side.push((d + 2) + 'px ' + (d + 3) + 'px ' + Math.round(d * 1.2) + 'px rgba(0,0,10,.38)');
-  boardEl.style.cssText = 'width:' + W + 'px;height:' + H + 'px;margin-left:' + (-W / 2) + 'px;margin-top:' + (-H / 2) + 'px;--tw:' + tw + 'px;--th:' + th + 'px;--side:' + side.join(',');
+  var dim = [], drop = (d + 2) + 'px ' + (d + 3) + 'px ' + Math.round(d * 1.2) + 'px rgba(0,0,10,.38)';
+  for (var s = 1; s <= d; s++) {
+    side.push(s + 'px ' + s + 'px 0 ' + (s === d ? '#7d6740' : '#cdb786'));
+    dim.push(s + 'px ' + s + 'px 0 ' + (s === d ? '#55482f' : '#887b5e'));
+  }
+  side.push(drop); dim.push(drop);
+  boardEl.style.cssText = 'width:' + W + 'px;height:' + H + 'px;margin-left:' + (-W / 2) + 'px;margin-top:' + (-H / 2) + 'px;--tw:' + tw + 'px;--th:' + th + 'px;--side:' + side.join(',') + ';--side-dim:' + dim.join(',');
   G.tiles.forEach(function (t) {
     t.el.style.left = (maxZ * d + t.x * tw / 2 - t.z * d) + 'px';
     t.el.style.top = (maxZ * d + t.y * th / 2 - t.z * d) + 'px';
