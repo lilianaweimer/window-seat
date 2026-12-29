@@ -12,6 +12,7 @@ Live at https://lilianaweimer.github.io/window-seat/
 - `sw.js` is the service worker. It saves the launcher, the shared fonts, and every game in `games.json`, then serves the saved copies first. Each time the launcher is opened online it fetches fresh copies, so updates and new games arrive without any version bump.
 - `fonts/` holds Chakra Petch and Rubik (SIL Open Font License) for any page that wants them.
 - `tools/build-games.mjs` builds `games.json` and the Games list below. `.github/workflows/games-list.yml` runs it after every merge to `main` and commits the result.
+- `tools/check-changed.mjs` runs the code checks described under "Code checks" below. `AGENTS.md` has the rules for working on the repo.
 
 ## Adding a game
 
@@ -74,3 +75,14 @@ Everything for a game lives in its own folder, so two games being added at the s
 Serve the folder with any static server, for example `python3 -m http.server`, and open it. Offline saving needs `http://localhost` or HTTPS; it does not work from a `file://` path.
 
 A game added locally shows up in the launcher after `node tools/build-games.mjs` (Node 18 or newer, no packages to install).
+
+## Code checks
+
+The site needs no packages, but the checks for names, braces, and formatting do. They need Node 22 or newer.
+
+- `npm install` sets them up, once.
+- `npm run check` checks the files the branch changes against `main`. A file the branch does not touch is never checked.
+- `npm run fix` formats those files and adds missing braces. Names are fixed by hand.
+- `npm test` runs the tests for the tools.
+
+Pull requests run the tests and the check in the same GitHub job that checks `game.json`. The checks read `.html`, `.js`, `.mjs`, and `.css` files, including the scripts inside a game's `index.html`.
