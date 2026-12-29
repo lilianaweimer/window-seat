@@ -6,7 +6,7 @@
   "scripts": {
     "check": "node tools/check-changed.mjs",
     "fix": "node tools/check-changed.mjs --fix",
-    "test": "node --test tools/"
+    "test": "node --test"
   },
   "devDependencies": {
     "eslint": "10.17.0",
