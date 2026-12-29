@@ -8,7 +8,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadWordlist, parseBlocklist, wordsInTiers } from "../../../tools/scowl.mjs";
+import {
+  isCheckOnly,
+  loadWordlist,
+  parseBlocklist,
+  runWhenCalledDirectly,
+  wordsInTiers,
+} from "../../../tools/scowl.mjs";
 import { buildData, readData, writeData } from "./words.mjs";
 
 const TOOLS_FOLDER = path.dirname(fileURLToPath(import.meta.url));
@@ -31,15 +37,16 @@ export function buildFromScowl(wordlist) {
   });
 }
 
-function main() {
+function main(scriptArguments) {
+  const checkOnly = isCheckOnly(scriptArguments);
   const data = buildFromScowl(loadWordlist());
   const page = fs.readFileSync(PAGE_PATH, "utf8");
-  const countWords = (joined) => joined.split(" ").length;
+  const countWords = (joined) => joined.split(" ").filter(Boolean).length;
   const summary = `${countWords(data.c)} answers, ${countWords(data.x)} rare words, ${countWords(data.p)} puzzles`;
 
   if (JSON.stringify(readData(page)) === JSON.stringify(data)) {
     console.log(`${summary}. index.html is already up to date.`);
-  } else if (process.argv.includes("--check")) {
+  } else if (checkOnly) {
     console.error(`${summary}. index.html has different data. Run without --check to rewrite.`);
     process.exitCode = 1;
   } else {
@@ -48,6 +55,4 @@ function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main();
-}
+runWhenCalledDirectly(import.meta.url, main);

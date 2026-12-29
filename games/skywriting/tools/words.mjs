@@ -1,7 +1,11 @@
 /* How Skywriting's two word lists are chosen. build.mjs feeds this with SCOWL words.
 
-   Answers are everyday five-letter words. Plurals and past tenses are left out of the answers,
-   because guessing one feels like a cheat, but they are still accepted as guesses. */
+   Answers are everyday five-letter words. Plain plurals (-s, -es) and past tenses (-d, -ed) of
+   an everyday word are left out of the answers, because guessing one feels like a cheat, but
+   they are still accepted as guesses. Forms that change the word, like "cries" and "tried",
+   are not caught and stay as answers. */
+import { assertAllBlockedWordsExist } from "../../../tools/scowl.mjs";
+
 export const WORD_LENGTH = 5;
 
 const ANSWERS_LINE = /^( *var A = ")[a-z]*(";)$/m;
@@ -25,8 +29,9 @@ export function isSimplePastTense(word, commonWords) {
   return commonWords.has(word.slice(0, -2)) || commonWords.has(word.slice(0, -1));
 }
 
-/* commonWords: everyday words of any length. allWords: everything accepted as a guess.
-   blocked: words that are never the answer. Returns two sorted lists that don't overlap. */
+/* commonWords: everyday words of any length. allWords: everything accepted as a guess, which
+   includes the common words. blocked: words that are never the answer.
+   Returns two sorted lists that don't overlap. */
 export function buildLists({ commonWords, allWords, blocked }) {
   const isRightLength = (word) => word.length === WORD_LENGTH;
   const canBeAnswer = (word) =>
@@ -34,10 +39,11 @@ export function buildLists({ commonWords, allWords, blocked }) {
     !isSimplePlural(word, commonWords) &&
     !isSimplePastTense(word, commonWords);
 
-  const answers = [...commonWords].filter(isRightLength).filter(canBeAnswer).sort();
+  const candidates = new Set([...commonWords].filter(isRightLength));
+  assertAllBlockedWordsExist(blocked, candidates);
+  const answers = [...candidates].filter(canBeAnswer).sort();
   const answerSet = new Set(answers);
-  const guessable = new Set([...allWords, ...commonWords]);
-  const extras = [...guessable]
+  const extras = [...allWords]
     .filter(isRightLength)
     .filter((word) => !answerSet.has(word))
     .sort();
@@ -61,8 +67,8 @@ export function readLists(html) {
 export function writeLists(html, { answers, extras }) {
   readLists(html);
   return html
-    .replace(ANSWERS_LINE, `$1${answers.join("")}$2`)
-    .replace(EXTRAS_LINE, `$1${extras.join("")}$2`);
+    .replace(ANSWERS_LINE, (line, before, after) => before + answers.join("") + after)
+    .replace(EXTRAS_LINE, (line, before, after) => before + extras.join("") + after);
 }
 
 function splitWords(joined) {

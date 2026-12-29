@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { loadWordlist } from "../../../tools/scowl.mjs";
+import { loadWordlistIfInstalled } from "../../../tools/scowl.mjs";
 import { buildFromScowl } from "./build.mjs";
 import {
   buildLists,
@@ -17,18 +17,14 @@ const TINY_PAGE =
   '<script>\n  var A = "cloudstorm";\n  var X = "gusts";\n  var KEY = "k";\n</script>';
 const COMMON = new Set(["bird", "birds", "box", "boxes", "glass", "bonus", "bake", "baked", "aim"]);
 
-function findWordlist() {
-  try {
-    return loadWordlist();
-  } catch {
-    return null;
-  }
-}
-
 test("a plural counts only when its singular is a common word", () => {
   assert.equal(isSimplePlural("birds", COMMON), true);
   assert.equal(isSimplePlural("boxes", COMMON), true);
   assert.equal(isSimplePlural("cries", COMMON), false);
+});
+
+test("an -es ending is only stripped from a word that ends in es", () => {
+  assert.equal(isSimplePlural("birds", new Set(["bir"])), false);
 });
 
 test("words ending in ss, us, or is are never treated as plurals", () => {
@@ -99,9 +95,26 @@ test("the lists in index.html are sorted, the right length, and don't overlap", 
   );
 });
 
-const wordlist = findWordlist();
+const wordlist = loadWordlistIfInstalled();
 const skipReason = wordlist ? false : "wordlist-english is not installed (see tools/scowl.mjs)";
 
 test("a rebuild from SCOWL gives exactly the lists in index.html", { skip: skipReason }, () => {
   assert.deepEqual(buildFromScowl(wordlist), readLists(PAGE));
+});
+
+test("a blocklist entry that matches no word is reported, not ignored", () => {
+  const words = { commonWords: new Set(["cloud"]), allWords: new Set(["cloud"]) };
+  assert.throws(
+    () => buildLists({ ...words, blocked: new Set(["clood"]) }),
+    /match no word: clood/,
+  );
+  assert.throws(
+    () => buildLists({ ...words, blocked: new Set(["Cloud"]) }),
+    /match no word: Cloud/,
+  );
+});
+
+test("a dollar sign in a list is written as it is, not read as a pattern", () => {
+  const written = writeLists(TINY_PAGE, { answers: ["$1$2x"], extras: [] });
+  assert.match(written, /var A = "\$1\$2x";/);
 });

@@ -3,7 +3,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { loadWordlist, parseBlocklist, wordsInTiers } from "./scowl.mjs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import {
+  assertAllBlockedWordsExist,
+  isCheckOnly,
+  loadWordlist,
+  loadWordlistIfInstalled,
+  parseBlocklist,
+  wordsInTiers,
+} from "./scowl.mjs";
 
 const FAKE_WORDLIST = {
   "english/10": ["cloud", "sky"],
@@ -14,9 +23,56 @@ const FAKE_WORDLIST = {
   english: ["cloud", "sky", "nimbus", "virga", "everything"],
 };
 
-test("loadWordlist says how to install the package when it is missing", () => {
+function makeEmptyFolder(testContext) {
   const emptyFolder = fs.mkdtempSync(path.join(os.tmpdir(), "no-wordlist-"));
-  assert.throws(() => loadWordlist(emptyFolder), /npm install wordlist-english/);
+  testContext.after(() => fs.rmSync(emptyFolder, { recursive: true }));
+  return emptyFolder;
+}
+
+test("loadWordlist says how to install the package when it is missing", (testContext) => {
+  assert.throws(() => loadWordlist(makeEmptyFolder(testContext)), /npm install wordlist-english/);
+});
+
+test("a WORDLIST that points at the wrong folder fails instead of skipping tests", (testContext) => {
+  const before = process.env.WORDLIST;
+  testContext.after(() => {
+    if (before === undefined) {
+      delete process.env.WORDLIST;
+    } else {
+      process.env.WORDLIST = before;
+    }
+  });
+  process.env.WORDLIST = makeEmptyFolder(testContext);
+  assert.throws(() => loadWordlistIfInstalled(), /npm install wordlist-english/);
+});
+
+test("a build script run through a link still runs, and fails with a short message", (testContext) => {
+  const emptyFolder = makeEmptyFolder(testContext);
+  const linkedRepo = path.join(emptyFolder, "linked-repo");
+  fs.symlinkSync(fileURLToPath(new URL("..", import.meta.url)), linkedRepo);
+  const script = path.join(linkedRepo, "games", "skywriting", "tools", "build.mjs");
+  const environment = { ...process.env, WORDLIST: emptyFolder };
+  const run = spawnSync(process.execPath, [script, "--check"], { env: environment });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr.toString(), /npm install wordlist-english/);
+  assert.doesNotMatch(run.stderr.toString(), /\n\s+at /);
+});
+
+test("only --check is accepted, so a typo can't rewrite the page", () => {
+  assert.equal(isCheckOnly([]), false);
+  assert.equal(isCheckOnly(["--check"]), true);
+  assert.throws(() => isCheckOnly(["--chekc"]), /Unknown argument: --chekc/);
+  assert.throws(() => isCheckOnly(["--check", "extra"]), /Unknown argument: extra/);
+});
+
+test("blocklist entries must each match a word", () => {
+  const words = new Set(["storm", "squall"]);
+  assert.doesNotThrow(() => assertAllBlockedWordsExist(new Set(), words));
+  assert.doesNotThrow(() => assertAllBlockedWordsExist(new Set(["storm"]), words));
+  assert.throws(
+    () => assertAllBlockedWordsExist(new Set(["strom", "Squall"]), words),
+    /strom, Squall/,
+  );
 });
 
 test("wordsInTiers keeps only the asked dialects and tiers", () => {

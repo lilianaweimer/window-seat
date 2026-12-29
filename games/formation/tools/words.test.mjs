@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { loadWordlist } from "../../../tools/scowl.mjs";
+import { loadWordlistIfInstalled } from "../../../tools/scowl.mjs";
 import { buildFromScowl } from "./build.mjs";
 import {
   buildData,
@@ -17,14 +17,6 @@ import {
 const PAGE = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const TINY_PAGE = '<script>\nvar DATA = {"c":"able","x":"","p":""};\nvar KEY = "k";\n</script>';
 const FULL_FORMATION = "abcdefg";
-
-function findWordlist() {
-  try {
-    return loadWordlist();
-  } catch {
-    return null;
-  }
-}
 
 /* The full-formation word plus enough made-up words that use only A and B to reach a count. */
 function answersUsingLeadA(total) {
@@ -98,15 +90,30 @@ test("every puzzle in index.html is seven different letters and has a full-forma
     }
   }
   for (const puzzle of puzzles) {
-    assert.match(puzzle, /^[a-rt-z]{7}$/);
+    assert.match(puzzle, new RegExp(`^[a-rt-z]{${PUZZLE_LETTERS}}$`));
     assert.equal(new Set(puzzle).size, PUZZLE_LETTERS, puzzle);
     assert.equal(fullFormations.has([...puzzle].sort().join("")), true, puzzle);
   }
 });
 
-const wordlist = findWordlist();
+const wordlist = loadWordlistIfInstalled();
 const skipReason = wordlist ? false : "wordlist-english is not installed (see tools/scowl.mjs)";
 
 test("a rebuild from SCOWL gives exactly the data in index.html", { skip: skipReason }, () => {
   assert.deepEqual(buildFromScowl(wordlist), readData(PAGE));
+});
+
+test("a blocklist entry that matches no word is reported, not ignored", () => {
+  const words = {
+    commonWords: new Set(["able"]),
+    rareWords: new Set(),
+    blocked: new Set(["abel"]),
+  };
+  assert.throws(() => buildData(words), /match no word: abel/);
+});
+
+test("the data line is still found when the page is indented", () => {
+  const indented = TINY_PAGE.replace("var DATA", "  var DATA");
+  assert.equal(readData(indented).c, "able");
+  assert.match(writeData(indented, { c: "bale", x: "", p: "" }), /^ {2}var DATA = \{"c":"bale"/m);
 });
