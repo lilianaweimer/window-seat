@@ -31,6 +31,16 @@ test("loadWordlist says how to install the package when it is missing", (testCon
   assert.throws(() => loadWordlist(makeEmptyFolder(testContext)), /npm install wordlist-english/);
 });
 
+test("a package that is installed but broken is not mistaken for a missing one", (testContext) => {
+  const folder = makeEmptyFolder(testContext);
+  const packageFolder = path.join(folder, "node_modules", "wordlist-english");
+  fs.mkdirSync(packageFolder, { recursive: true });
+  fs.writeFileSync(path.join(packageFolder, "index.js"), 'require("a-missing-dependency");');
+  assert.throws(() => loadWordlist(folder), { code: "MODULE_NOT_FOUND" });
+  const missing = makeEmptyFolder(testContext);
+  assert.throws(() => loadWordlist(missing), { code: "WORDLIST_NOT_INSTALLED" });
+});
+
 test("a WORDLIST that points at the wrong folder is an error", (testContext) => {
   const before = process.env.WORDLIST;
   testContext.after(() => {

@@ -19,12 +19,10 @@ const NOT_INSTALLED = "WORDLIST_NOT_INSTALLED";
    The package keys its lists like "english/35" and "english/american/35". */
 export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
   const requireFromFolder = createRequire(path.join(path.resolve(folder), "package.json"));
+  let packagePath;
   try {
-    return requireFromFolder("wordlist-english");
+    packagePath = requireFromFolder.resolve("wordlist-english");
   } catch (error) {
-    if (error.code !== "MODULE_NOT_FOUND") {
-      throw error;
-    }
     const notInstalled = new Error(
       `The word list package was not found from ${path.resolve(folder)}. ` +
         'Run "npm install wordlist-english@1.2.1" in any folder, then run this again with ' +
@@ -34,6 +32,8 @@ export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
     notInstalled.code = NOT_INSTALLED;
     throw notInstalled;
   }
+  /* Loaded outside the try, so a package that is there but broken shows its own error. */
+  return requireFromFolder(packagePath);
 }
 
 /* Every all-lowercase word in the given dialects, from minTier up to and including maxTier.
