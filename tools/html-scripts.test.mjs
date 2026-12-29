@@ -1,4 +1,3 @@
-/* Tests for finding the JavaScript inside an HTML page. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { scriptBlocks } from "./html-scripts.mjs";

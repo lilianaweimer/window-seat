@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/* Checks names, braces, and formatting in the files this branch changes.
-
-   npm run check    report the problems
-   npm run fix      fix what can be fixed (formatting and braces), then report the rest
-
-   A file counts as changed when it differs from the main branch, staged or not, or is new.
-   Set CHECK_BASE to compare against another branch. Names and braces are ESLint rules in
-   eslint.config.mjs, and formatting is Prettier with the settings in .prettierrc.json. */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
@@ -92,13 +84,12 @@ async function fixText(text, file) {
   try {
     return await prettier.format(fixed, await formatOptions(prettier, file));
   } catch {
-    // Code that does not parse can't be formatted. The check that follows reports it.
+    // The check that follows reports code that does not parse.
     return fixed;
   }
 }
 
-/* Returns the problems in one file's text as lines to print. When asked to fix, the text is
-   fixed first, so the problems are the ones still left and their line numbers match the output. */
+// When fixing, problems are found in the fixed text, so their line numbers match it.
 export async function checkText(text, file, { fix = false } = {}) {
   const output = fix ? await fixText(text, file) : text;
   return { problems: await findProblems(output, file), output };

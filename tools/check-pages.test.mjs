@@ -1,4 +1,3 @@
-/* Tests for the checks on pages with more than one script block, and on unusual files. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkText } from "./check-changed.mjs";

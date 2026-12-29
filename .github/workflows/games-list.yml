@@ -1,9 +1,6 @@
 name: Games list
 
-# games.json and the Games section of the README are generated from games/<slug>/game.json.
-# Pull requests get their game.json files checked, and the code checks run on the files they
-# change. After a merge to main, this workflow rebuilds the two generated files and commits them,
-# so game branches never edit a shared file.
+# games.json and the README's Games list are rebuilt here, so game branches never edit them.
 
 on:
   pull_request:
@@ -20,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The full history, so the code checks can tell which files the pull request changes.
+          # The code checks need the full history to tell which files the pull request changes.
           fetch-depth: 0
       - run: node tools/build-games.mjs --check
       - uses: actions/setup-node@v4

@@ -1,9 +1,4 @@
-/* Lets ESLint read the JavaScript inside a game's HTML file.
-
-   Each <script> block is handed over on its own, with everything around it swapped for spaces
-   and the line breaks kept, so each problem ESLint reports lands on the right line and column
-   of the HTML file. */
-
+// The text around each <script> block becomes spaces, so ESLint's positions match the HTML file.
 const SCRIPT_BLOCK = /(<script(?=[\s>])(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)<\/script\s*>/gi;
 const TYPE_ATTRIBUTE = /\stype\s*=\s*["']?([^"'\s>;]*)/i;
 const CLASSIC_TYPE = /^(|(text|application)\/(java|ecma)script)$/i;
@@ -22,7 +17,6 @@ function kindOf(openingTag) {
   return CLASSIC_TYPE.test(type) ? "classic" : "other";
 }
 
-/* One entry per JavaScript block. Each text is as long as the page, with only that block kept. */
 export function scriptBlocks(html) {
   const blocks = [];
   for (const match of html.matchAll(SCRIPT_BLOCK)) {

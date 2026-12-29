@@ -1,4 +1,3 @@
-/* Tests for the automatic checks: what they catch, what they let through, and how they fail. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
