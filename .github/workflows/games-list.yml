@@ -61,7 +61,7 @@ jobs:
               echo "pushed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            # main moved while this ran: start again from its tip, since the list must match what is there now.
+            # main moved while this ran, and the list must match what is there now.
             git fetch origin main
             git reset --hard origin/main
             node tools/build-games.mjs

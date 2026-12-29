@@ -1,4 +1,3 @@
-// The text around each <script> block becomes spaces, so ESLint's positions match the HTML file.
 const SCRIPT_BLOCK = /(<script(?=[\s>])(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)<\/script\s*>/gi;
 const TYPE_ATTRIBUTE = /\stype\s*=\s*["']?([^"'\s>;]*)/i;
 const CLASSIC_TYPE = /^(|(text|application)\/(java|ecma)script)$/i;
@@ -17,6 +16,7 @@ function kindOf(openingTag) {
   return CLASSIC_TYPE.test(type) ? "classic" : "other";
 }
 
+// The text around each <script> block becomes spaces, so ESLint's positions match the HTML file.
 export function scriptBlocks(html) {
   const blocks = [];
   for (const match of html.matchAll(SCRIPT_BLOCK)) {
