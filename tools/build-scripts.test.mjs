@@ -30,7 +30,6 @@ function runNode(nodeArguments, environment = {}) {
   return { status: run.status, output: run.stdout + run.stderr };
 }
 
-/* A copy of the tools and one game, with that game's page given different word data. */
 function copyRepoWithStalePage(folder, game) {
   fs.cpSync(path.join(REPO_ROOT, "tools"), path.join(folder, "tools"), { recursive: true });
   const gameFolder = path.join(folder, "games", game);

@@ -49,6 +49,7 @@ export function buildPuzzles(answers) {
         }
       }
       if (answerCount >= FEWEST_ANSWERS && answerCount <= MOST_ANSWERS) {
+        /* Lead letter first, then the other six. */
         puzzles.push(lead + letters.replace(lead, ""));
       }
     }
@@ -63,10 +64,10 @@ export function buildData({ commonWords, rareWords, blocked }) {
   const answers = [...commonWords].filter(isAllowed).sort();
   const answerSet = new Set(answers);
   const rare = [...rareWords].filter((word) => isAllowed(word) && !answerSet.has(word)).sort();
+  /* The page's keys: c is answers, x is rare finds, p is puzzles. */
   return { c: answers.join(" "), x: rare.join(" "), p: buildPuzzles(answers).join(" ") };
 }
 
-/* The page keeps everything on one line: var DATA = {"c": answers, "x": rare, "p": puzzles}; */
 export function readData(html) {
   const match = html.match(DATA_LINE);
   if (!match) {

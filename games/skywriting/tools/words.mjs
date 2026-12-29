@@ -1,4 +1,3 @@
-/* Plain plurals and past tenses feel like a cheat as answers, so they are guesses only. */
 import { assertAllBlockedWordsExist } from "../../../tools/scowl.mjs";
 
 export const WORD_LENGTH = 5;
@@ -26,6 +25,7 @@ export function isSimplePastTense(word, commonWords) {
 
 export function buildLists({ commonWords, allWords, blocked }) {
   const isRightLength = (word) => word.length === WORD_LENGTH;
+  /* Plain plurals and past tenses feel like a cheat as answers, so they are guesses only. */
   const canBeAnswer = (word) =>
     !blocked.has(word) &&
     !isSimplePlural(word, commonWords) &&
@@ -42,7 +42,6 @@ export function buildLists({ commonWords, allWords, blocked }) {
   return { answers, extras };
 }
 
-/* The page stores each list as one long string with no separators, five letters per word. */
 export function readLists(html) {
   const answersMatch = html.match(ANSWERS_LINE);
   const extrasMatch = html.match(EXTRAS_LINE);

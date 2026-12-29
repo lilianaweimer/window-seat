@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
+/* SCOWL sorts words into tiers by how common they are: 10 is everyday, 70 is obscure. */
 const COMMONEST_TIER = 10;
 const NOT_INSTALLED = "WORDLIST_NOT_INSTALLED";
 
-/* SCOWL sorts words into tiers by how common they are: 10 is everyday, 70 is obscure. */
 export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
   const requireFromFolder = createRequire(path.join(path.resolve(folder), "package.json"));
   let packagePath;
@@ -29,7 +29,7 @@ export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
   return requireFromFolder(packagePath);
 }
 
-/* The dialect "english" is the words that every dialect shares. */
+/* Keys look like "english/35" and "english/american/35". "english" is what all dialects share. */
 export function wordsInTiers(wordlist, { dialects, minTier = COMMONEST_TIER, maxTier }) {
   const words = new Set();
   for (const [key, list] of Object.entries(wordlist)) {
@@ -85,7 +85,6 @@ export function isCheckOnly(scriptArguments) {
   return scriptArguments.includes("--check");
 }
 
-/* Paths are compared after following links, so running through a symlink still works. */
 export function runWhenCalledDirectly(scriptUrl, main) {
   if (!wasCalledDirectly(fileURLToPath(scriptUrl))) {
     return;
@@ -93,7 +92,6 @@ export function runWhenCalledDirectly(scriptUrl, main) {
   try {
     main(process.argv.slice(2));
   } catch (error) {
-    /* The message is usually the whole story. DEBUG=1 shows where a surprise came from. */
     console.error(process.env.DEBUG ? error : `${error.message} (Set DEBUG=1 for details.)`);
     process.exitCode = 1;
   }
@@ -101,6 +99,7 @@ export function runWhenCalledDirectly(scriptUrl, main) {
 
 function wasCalledDirectly(scriptPath) {
   try {
+    /* Real paths, so running through a symlink still counts. */
     return fs.realpathSync(process.argv[1]) === fs.realpathSync(scriptPath);
   } catch {
     /* Node was started without a script file, for example with -e, so this is an import. */
