@@ -1,6 +1,3 @@
-/* How Formation's word lists and puzzles are chosen. build.mjs feeds this with SCOWL words.
-
-   A puzzle is seven different letters with one lead letter that every answer must use. */
 import { assertAllBlockedWordsExist } from "../../../tools/scowl.mjs";
 
 export const PUZZLE_LETTERS = 7;
@@ -28,10 +25,7 @@ function letterBits(word) {
   return bits;
 }
 
-/* Every lead letter of every seven-letter set that some answer uses in full. Sets come in the
-   order their first full-formation word appears in the answers, and leads in letter order.
-   The page picks the daily puzzle by its place in this list, so the order has to be the same
-   on every rebuild. A change that adds or removes a puzzle still moves the daily puzzle. */
+/* The page picks the daily puzzle by position, so the order must not change between rebuilds. */
 export function buildPuzzles(answers) {
   const wordCountByBits = new Map();
   const letterSets = new Set();
@@ -62,8 +56,6 @@ export function buildPuzzles(answers) {
   return puzzles;
 }
 
-/* commonWords become the answers. rareWords are accepted as bonus "rare finds" and never
-   needed. blocked words are in neither list. */
 export function buildData({ commonWords, rareWords, blocked }) {
   const candidates = new Set([...commonWords, ...rareWords].filter(fitsTheGame));
   assertAllBlockedWordsExist(blocked, candidates);

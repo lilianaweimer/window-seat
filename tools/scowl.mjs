@@ -1,10 +1,4 @@
-/* Reads SCOWL word lists from the npm package wordlist-english, for the tools that build a
-   game's word data. The package is not part of this repo, and the site never loads it.
-
-     npm install wordlist-english@1.2.1                    in any folder outside the repo
-     WORDLIST=<that folder> node games/<slug>/tools/build.mjs
-
-   Without WORDLIST, the package is looked for from the repo root. */
+/* Reads SCOWL from the wordlist-english package, which stays outside the repo. See the README. */
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -15,8 +9,7 @@ const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
 const COMMONEST_TIER = 10;
 const NOT_INSTALLED = "WORDLIST_NOT_INSTALLED";
 
-/* SCOWL sorts words into tiers by how common they are: 10 is everyday words, 70 is obscure.
-   The package keys its lists like "english/35" and "english/american/35". */
+/* SCOWL sorts words into tiers by how common they are: 10 is everyday, 70 is obscure. */
 export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
   const requireFromFolder = createRequire(path.join(path.resolve(folder), "package.json"));
   let packagePath;
@@ -36,8 +29,7 @@ export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
   return requireFromFolder(packagePath);
 }
 
-/* Every all-lowercase word in the given dialects, from minTier up to and including maxTier.
-   The dialect "english" is the words that every dialect shares. */
+/* The dialect "english" is the words that every dialect shares. */
 export function wordsInTiers(wordlist, { dialects, minTier = COMMONEST_TIER, maxTier }) {
   const words = new Set();
   for (const [key, list] of Object.entries(wordlist)) {
@@ -59,9 +51,7 @@ export function wordsInTiers(wordlist, { dialects, minTier = COMMONEST_TIER, max
   return words;
 }
 
-/* For tests that need the real word lists. Gives null when WORDLIST isn't set and the package
-   isn't installed, so those tests can be skipped. A WORDLIST that points at the wrong folder is
-   a mistake, and still throws. */
+/* Null lets tests skip when the package is absent. A wrong WORDLIST is a mistake, and throws. */
 export function loadWordlistIfInstalled() {
   try {
     return loadWordlist();
@@ -73,8 +63,6 @@ export function loadWordlistIfInstalled() {
   }
 }
 
-/* A blocklist file has one word per line. Blank lines and lines starting with # are skipped.
-   A comment has to be on its own line. */
 export function parseBlocklist(text) {
   const lines = text.split("\n").map((line) => line.trim());
   return new Set(lines.filter((line) => line !== "" && !line.startsWith("#")));
@@ -88,8 +76,7 @@ export function assertAllBlockedWordsExist(blocked, candidateWords) {
   }
 }
 
-/* The build scripts take one optional argument. Anything else is likely a typo of it, and
-   must not fall through to rewriting the page. */
+/* A typo of --check must not fall through to rewriting the page. */
 export function isCheckOnly(scriptArguments) {
   const unknown = scriptArguments.filter((argument) => argument !== "--check");
   if (unknown.length > 0) {
@@ -98,8 +85,7 @@ export function isCheckOnly(scriptArguments) {
   return scriptArguments.includes("--check");
 }
 
-/* Runs a build script's main function when the file is run directly, not when it is imported.
-   Paths are compared after following links, so running through a symlink still works. */
+/* Paths are compared after following links, so running through a symlink still works. */
 export function runWhenCalledDirectly(scriptUrl, main) {
   if (!wasCalledDirectly(fileURLToPath(scriptUrl))) {
     return;
@@ -107,8 +93,7 @@ export function runWhenCalledDirectly(scriptUrl, main) {
   try {
     main(process.argv.slice(2));
   } catch (error) {
-    /* Most failures here are a missing package or a typo, where the message is the whole
-       story. DEBUG=1 shows where an unexpected one came from. */
+    /* The message is usually the whole story. DEBUG=1 shows where a surprise came from. */
     console.error(process.env.DEBUG ? error : `${error.message} (Set DEBUG=1 for details.)`);
     process.exitCode = 1;
   }

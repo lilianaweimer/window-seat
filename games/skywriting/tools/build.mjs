@@ -1,10 +1,4 @@
-/* Rebuilds Skywriting's word lists from SCOWL and writes them into ../index.html.
-
-     node games/skywriting/tools/build.mjs           rewrite the two lists
-     node games/skywriting/tools/build.mjs --check   only say whether they are up to date
-
-   tools/scowl.mjs says how to get the word list package. The game itself has no build step.
-   This only needs running again after a change to blocklist.txt or to the rules in words.mjs. */
+/* How to run this is in the README, under "Rebuilding a game's word data". */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,10 +1,4 @@
-/* Rebuilds Formation's word lists and puzzles from SCOWL and writes them into ../index.html.
-
-     node games/formation/tools/build.mjs           rewrite the data line
-     node games/formation/tools/build.mjs --check   only say whether it is up to date
-
-   tools/scowl.mjs says how to get the word list package. The game itself has no build step.
-   This only needs running again after a change to blocklist.txt or to the rules in words.mjs. */
+/* How to run this is in the README, under "Rebuilding a game's word data". */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
