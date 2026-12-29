@@ -13,8 +13,8 @@ Live at https://lilianaweimer.github.io/window-seat/
 - `fonts/` holds Chakra Petch and Rubik (SIL Open Font License) for any page that wants them.
 - A game folder can also hold extras that the game does not need to run:
   - `games/<slug>/screenshots/` has pictures of the game, used in pull requests. They are not saved for offline play.
-  - `games/<slug>/tools/` has the scripts that made a game's built-in puzzle data, for the games that keep them: `games/flyway/tools/` (`build.mjs` writes the puzzles into Flyway's `index.html` from `themes.mjs`) and `games/loadmaster/tools/` (`gen.js` makes the levels, `verify.js` checks each has one answer). They only need running again to change the puzzles.
-  - `WORDLIST-NOTICE.txt` is the license notice for the word list a word game was built from.
+  - `games/<slug>/tools/` has the scripts that made a game's built-in puzzle data, for the games that keep them. `games/flyway/tools/build.mjs` writes the puzzles and the word list into Flyway's `index.html`, from `themes.mjs`, `blocklist.txt` and the `wordlist-english` package. `games/loadmaster/tools/gen.js` prints the levels as JSON and `verify.js` checks that each has one answer; the levels are then pasted into Loadmaster's `index.html` by hand. They only need running again to change the puzzles.
+  - `WORDLIST-NOTICE.txt` is the license notice for the word list that some of the word games were built from.
 - `docs/screenshots/` has pictures of the launcher and a few games, also used in pull requests.
 - `tools/build-games.mjs` builds `games.json` and the Games list below. `.github/workflows/games-list.yml` runs it after every merge to `main` and commits the result.
 
