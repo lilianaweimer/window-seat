@@ -42,7 +42,9 @@ function main(scriptArguments) {
   const data = buildFromScowl(loadWordlist());
   const page = fs.readFileSync(PAGE_PATH, "utf8");
   const countWords = (joined) => joined.split(" ").filter(Boolean).length;
-  const summary = `${countWords(data.c)} answers, ${countWords(data.x)} rare words, ${countWords(data.p)} puzzles`;
+  const summary =
+    `${countWords(data.c)} answers, ${countWords(data.x)} rare words, ` +
+    `${countWords(data.p)} puzzles`;
 
   if (JSON.stringify(readData(page)) === JSON.stringify(data)) {
     console.log(`${summary}. index.html is already up to date.`);

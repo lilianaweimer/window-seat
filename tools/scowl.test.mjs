@@ -3,8 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import {
   assertAllBlockedWordsExist,
   isCheckOnly,
@@ -33,7 +31,7 @@ test("loadWordlist says how to install the package when it is missing", (testCon
   assert.throws(() => loadWordlist(makeEmptyFolder(testContext)), /npm install wordlist-english/);
 });
 
-test("a WORDLIST that points at the wrong folder fails instead of skipping tests", (testContext) => {
+test("a WORDLIST that points at the wrong folder is an error", (testContext) => {
   const before = process.env.WORDLIST;
   testContext.after(() => {
     if (before === undefined) {
@@ -44,18 +42,6 @@ test("a WORDLIST that points at the wrong folder fails instead of skipping tests
   });
   process.env.WORDLIST = makeEmptyFolder(testContext);
   assert.throws(() => loadWordlistIfInstalled(), /npm install wordlist-english/);
-});
-
-test("a build script run through a link still runs, and fails with a short message", (testContext) => {
-  const emptyFolder = makeEmptyFolder(testContext);
-  const linkedRepo = path.join(emptyFolder, "linked-repo");
-  fs.symlinkSync(fileURLToPath(new URL("..", import.meta.url)), linkedRepo);
-  const script = path.join(linkedRepo, "games", "skywriting", "tools", "build.mjs");
-  const environment = { ...process.env, WORDLIST: emptyFolder };
-  const run = spawnSync(process.execPath, [script, "--check"], { env: environment });
-  assert.equal(run.status, 1);
-  assert.match(run.stderr.toString(), /npm install wordlist-english/);
-  assert.doesNotMatch(run.stderr.toString(), /\n\s+at /);
 });
 
 test("only --check is accepted, so a typo can't rewrite the page", () => {

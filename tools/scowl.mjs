@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
 const COMMONEST_TIER = 10;
+const NOT_INSTALLED = "WORDLIST_NOT_INSTALLED";
 
 /* SCOWL sorts words into tiers by how common they are: 10 is everyday words, 70 is obscure.
    The package keys its lists like "english/35" and "english/american/35". */
@@ -24,12 +25,14 @@ export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
     if (error.code !== "MODULE_NOT_FOUND") {
       throw error;
     }
-    throw new Error(
+    const notInstalled = new Error(
       `The word list package was not found from ${path.resolve(folder)}. ` +
         'Run "npm install wordlist-english@1.2.1" in any folder, then run this again with ' +
         "WORDLIST=<that folder>.",
       { cause: error },
     );
+    notInstalled.code = NOT_INSTALLED;
+    throw notInstalled;
   }
 }
 
@@ -63,14 +66,15 @@ export function loadWordlistIfInstalled() {
   try {
     return loadWordlist();
   } catch (error) {
-    if (process.env.WORDLIST) {
+    if (process.env.WORDLIST || error.code !== NOT_INSTALLED) {
       throw error;
     }
     return null;
   }
 }
 
-/* A blocklist file has one word per line. Blank lines and lines starting with # are skipped. */
+/* A blocklist file has one word per line. Blank lines and lines starting with # are skipped.
+   A comment has to be on its own line. */
 export function parseBlocklist(text) {
   const lines = text.split("\n").map((line) => line.trim());
   return new Set(lines.filter((line) => line !== "" && !line.startsWith("#")));
@@ -97,14 +101,24 @@ export function isCheckOnly(scriptArguments) {
 /* Runs a build script's main function when the file is run directly, not when it is imported.
    Paths are compared after following links, so running through a symlink still works. */
 export function runWhenCalledDirectly(scriptUrl, main) {
-  const scriptPath = fileURLToPath(scriptUrl);
-  if (!process.argv[1] || fs.realpathSync(process.argv[1]) !== fs.realpathSync(scriptPath)) {
+  if (!wasCalledDirectly(fileURLToPath(scriptUrl))) {
     return;
   }
   try {
     main(process.argv.slice(2));
   } catch (error) {
-    console.error(error.message);
+    /* Most failures here are a missing package or a typo, where the message is the whole
+       story. DEBUG=1 shows where an unexpected one came from. */
+    console.error(process.env.DEBUG ? error : `${error.message} (Set DEBUG=1 for details.)`);
     process.exitCode = 1;
+  }
+}
+
+function wasCalledDirectly(scriptPath) {
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(scriptPath);
+  } catch {
+    /* Node was started without a script file, for example with -e, so this is an import. */
+    return false;
   }
 }

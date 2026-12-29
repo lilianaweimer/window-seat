@@ -85,7 +85,7 @@ To stop a game using a word, add it to `games/<slug>/tools/blocklist.txt`, in lo
 
 Both games pick the daily puzzle by its position in the list, so a rebuild that adds or removes an answer or a puzzle can change today's puzzle and upset a game in progress.
 
-`WORDLIST=~/wordlist node --test` runs the tests for these tools (Node 22 or newer). Without `WORDLIST`, the two tests that rebuild from SCOWL are skipped and the rest still run.
+`WORDLIST=~/wordlist node --test` runs the tests for these tools (Node 22 or newer). Without `WORDLIST`, the tests that need SCOWL are skipped and the rest still run. If a script fails in a way its message doesn't explain, run it again with `DEBUG=1` in front to see where.
 
 ## Running it locally
 
