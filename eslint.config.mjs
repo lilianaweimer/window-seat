@@ -37,5 +37,6 @@ export default [
   { files: ["**/*.js", "**/*.mjs"], rules },
   { files: ["**/*.html"], processor: htmlScripts },
   // A plain <script> block in a page is not a module, so it is not read as one.
-  { files: ["**/*.html/*.js"], languageOptions: { sourceType: "script" } },
+  // Neither is the service worker. The browser would refuse an import in either.
+  { files: ["**/*.html/*.js", "sw.js"], languageOptions: { sourceType: "script" } },
 ];

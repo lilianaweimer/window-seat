@@ -45,7 +45,7 @@ test("a > inside an attribute does not end the opening tag early", () => {
 });
 
 test("a tag that only starts with script is not a script block", () => {
-  assert.deepEqual(kept("<script-loader>if (a) b();</script-loader>"), []);
+  assert.deepEqual(kept("<script-loader></script-loader>\n<script>go();</script>"), ["go();"]);
 });
 
 test("a page with no script has nothing to lint", () => {
@@ -58,4 +58,9 @@ test("an unclosed script block is left out instead of crashing", () => {
 
 test("a byte order mark at the start is kept", () => {
   assert.equal(scriptBlocks("\uFEFF<script>go();</script>")[0].text[0], "\uFEFF");
+});
+
+test("an empty page and an empty script block are fine", () => {
+  assert.deepEqual(scriptBlocks(""), []);
+  assert.deepEqual(kept("<script></script>"), [""]);
 });
