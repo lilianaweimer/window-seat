@@ -112,6 +112,8 @@ test("fixing code that does not parse reports it and leaves the text alone", asy
   const { output, problems } = await checkText(broken, "sw.js", { fix: true });
   assert.equal(output, broken);
   assert.ok(problems.some((problem) => /^sw\.js:1:15 Parsing error/.test(problem)));
+  assert.ok(problems.some((problem) => /^sw\.js could not be formatted/.test(problem)));
+  assert.deepEqual(await problemsIn(broken, "sw.js"), problems);
 });
 
 test("a base branch that does not exist gives a clear error", () => {

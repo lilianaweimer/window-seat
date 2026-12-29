@@ -71,8 +71,12 @@ async function findProblems(text, file) {
       problems.push(`${file}:${message.line}:${message.column} ${message.message}${rule}`);
     }
   }
-  if (!(await prettier.check(text, await formatOptions(prettier, file)))) {
-    problems.push(`${file} is not formatted. "npm run fix" formats it.`);
+  try {
+    if (!(await prettier.check(text, await formatOptions(prettier, file)))) {
+      problems.push(`${file} is not formatted. "npm run fix" formats it.`);
+    }
+  } catch (error) {
+    problems.push(`${file} could not be formatted: ${error.message.split("\n")[0]}`);
   }
   return problems;
 }
