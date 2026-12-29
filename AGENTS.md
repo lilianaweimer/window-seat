@@ -5,8 +5,8 @@ Lili's rules for all her code projects are on the Notion page
 version, so read it before writing or reviewing code here. Where this file and the page differ,
 the page wins.
 
-Window Seat is HTML and JavaScript, so the TypeScript rules on that page (types, `any`, and
-exports) don't apply.
+Window Seat is HTML and JavaScript, so the TypeScript rules on that page (shared types and no `any`)
+don't apply.
 
 ## Rules for this repo
 

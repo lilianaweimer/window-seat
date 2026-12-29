@@ -16,72 +16,88 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECKED_EXTENSIONS = [".html", ".js", ".mjs", ".css"];
 const LINTED_EXTENSIONS = [".html", ".js", ".mjs"];
 
-function git(...parts) {
-  return execFileSync("git", parts, {
-    cwd: root,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+function git(folder, ...parts) {
+  const options = { cwd: folder, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
+  return execFileSync("git", parts, options);
 }
 
-function lines(text) {
-  return text.split("\n").filter((line) => line !== "");
+// Git is asked for names split by a zero byte, so a name with unusual letters comes back as is.
+function names(output) {
+  return output.split("\0").filter((name) => name !== "");
 }
 
-export function changedFiles(base) {
+export function changedFiles(base, folder = root) {
   let mergeBase;
   try {
-    mergeBase = git("merge-base", base, "HEAD").trim();
+    mergeBase = git(folder, "merge-base", base, "HEAD").trim();
   } catch {
     throw new Error(
       `Could not find "${base}" to compare against. Run "git fetch origin main", ` +
         "or set CHECK_BASE to the branch this work started from.",
     );
   }
-  const changed = lines(git("diff", "--name-only", "--diff-filter=ACMR", mergeBase));
-  const untracked = lines(git("ls-files", "--others", "--exclude-standard"));
+  const changed = names(git(folder, "diff", "-z", "--name-only", "--diff-filter=ACMR", mergeBase));
+  const untracked = names(git(folder, "ls-files", "-z", "--others", "--exclude-standard"));
   return [...new Set([...changed, ...untracked])]
-    .filter((file) => CHECKED_EXTENSIONS.includes(extname(file)) && existsSync(join(root, file)))
+    .filter((file) => CHECKED_EXTENSIONS.includes(extname(file)) && existsSync(join(folder, file)))
     .sort();
 }
 
+let tools;
 async function loadTools() {
   try {
-    const [{ ESLint }, prettier] = await Promise.all([import("eslint"), import("prettier")]);
-    return { ESLint, prettier };
-  } catch {
+    tools ??= { ESLint: (await import("eslint")).ESLint, prettier: await import("prettier") };
+  } catch (error) {
+    if (error.code !== "ERR_MODULE_NOT_FOUND") {
+      throw error;
+    }
     throw new Error('The check tools are not installed yet. Run "npm install" first.');
   }
+  return tools;
 }
 
-/* Returns the problems in one file's text as lines to print, and the fixed text when asked. */
-export async function checkText(text, file, { fix = false } = {}) {
-  const { ESLint, prettier } = await loadTools();
+async function formatOptions(prettier, file) {
   const filePath = join(root, file);
-  const problems = [];
-  let current = text;
+  return { ...(await prettier.resolveConfig(filePath)), filepath: filePath };
+}
 
+async function findProblems(text, file) {
+  const { ESLint, prettier } = await loadTools();
+  const problems = [];
   if (LINTED_EXTENSIONS.includes(extname(file))) {
-    const eslint = new ESLint({ cwd: root, fix });
-    const [result] = await eslint.lintText(current, { filePath });
-    current = result.output ?? current;
+    const [result] = await new ESLint({ cwd: root }).lintText(text, { filePath: join(root, file) });
     for (const message of result.messages) {
       const rule = message.ruleId ? ` (${message.ruleId})` : "";
       problems.push(`${file}:${message.line}:${message.column} ${message.message}${rule}`);
     }
   }
-
-  const options = { ...(await prettier.resolveConfig(filePath)), filepath: filePath };
-  try {
-    if (fix) {
-      current = await prettier.format(current, options);
-    } else if (!(await prettier.check(current, options))) {
-      problems.push(`${file} is not formatted. "npm run fix" formats it.`);
-    }
-  } catch (error) {
-    problems.push(`${file} could not be formatted: ${error.message.split("\n")[0]}`);
+  if (!(await prettier.check(text, await formatOptions(prettier, file)))) {
+    problems.push(`${file} is not formatted. "npm run fix" formats it.`);
   }
-  return { problems, output: current };
+  return problems;
+}
+
+async function fixText(text, file) {
+  const { ESLint, prettier } = await loadTools();
+  let fixed = text;
+  if (LINTED_EXTENSIONS.includes(extname(file))) {
+    const eslint = new ESLint({ cwd: root, fix: true });
+    const [result] = await eslint.lintText(fixed, { filePath: join(root, file) });
+    fixed = result.output ?? fixed;
+  }
+  try {
+    return await prettier.format(fixed, await formatOptions(prettier, file));
+  } catch {
+    // Code that does not parse can't be formatted. The check that follows reports it.
+    return fixed;
+  }
+}
+
+/* Returns the problems in one file's text as lines to print. When asked to fix, the text is
+   fixed first, so the problems are the ones still left and their line numbers match the output. */
+export async function checkText(text, file, { fix = false } = {}) {
+  const output = fix ? await fixText(text, file) : text;
+  return { problems: await findProblems(output, file), output };
 }
 
 async function main() {

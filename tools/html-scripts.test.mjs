@@ -1,0 +1,61 @@
+/* Tests for finding the JavaScript inside an HTML page. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { scriptBlocks } from "./html-scripts.mjs";
+
+function kept(html) {
+  return scriptBlocks(html).map((block) => block.text.trim());
+}
+
+test("each JavaScript block is kept where it was, and nothing else is", () => {
+  const html = "<p>if (a) b();</p>\n<script>go();</script>\r\n<SCRIPT>stop();</SCRIPT>\n";
+  const blocks = scriptBlocks(html);
+  assert.deepEqual(kept(html), ["go();", "stop();"]);
+  for (const block of blocks) {
+    assert.equal(block.text.length, html.length);
+    assert.equal(block.text.split("\n").length, html.split("\n").length);
+  }
+  assert.equal(blocks[0].text.indexOf("go();"), html.indexOf("go();"));
+});
+
+test("module blocks are named as modules, and plain blocks are not", () => {
+  const html =
+    '<script type="module">one();</script><script type="text/javascript">two();</script>';
+  assert.deepEqual(
+    scriptBlocks(html).map((block) => block.filename),
+    ["script.mjs", "script.js"],
+  );
+});
+
+test("a type with a charset still counts as JavaScript", () => {
+  assert.deepEqual(kept('<script type="text/javascript; charset=utf-8">go();</script>'), ["go();"]);
+});
+
+test("blocks that hold something other than JavaScript are left out", () => {
+  assert.deepEqual(kept('<script type="text/plain">const e = 1;</script>'), []);
+  assert.deepEqual(kept('<script type="application/json">{"e": 1}</script>'), []);
+});
+
+test("an attribute that only ends in type does not decide the kind", () => {
+  assert.deepEqual(kept('<script data-type="json">go();</script>'), ["go();"]);
+});
+
+test("a > inside an attribute does not end the opening tag early", () => {
+  assert.deepEqual(kept('<script data-note="a>b">go();</script>'), ["go();"]);
+});
+
+test("a tag that only starts with script is not a script block", () => {
+  assert.deepEqual(kept("<script-loader>if (a) b();</script-loader>"), []);
+});
+
+test("a page with no script has nothing to lint", () => {
+  assert.deepEqual(scriptBlocks("<p>Hello</p>\n"), []);
+});
+
+test("an unclosed script block is left out instead of crashing", () => {
+  assert.deepEqual(scriptBlocks("<script>const e = 1;"), []);
+});
+
+test("a byte order mark at the start is kept", () => {
+  assert.equal(scriptBlocks("\uFEFF<script>go();</script>")[0].text[0], "\uFEFF");
+});

@@ -78,11 +78,11 @@ A game added locally shows up in the launcher after `node tools/build-games.mjs`
 
 ## Code checks
 
-The site needs no packages, but the checks for names, braces, and formatting do. They need Node 22 or newer.
+The site needs no packages, but the checks for names, braces, and formatting do. They need an up-to-date Node 22 or Node 24.
 
 - `npm install` sets them up, once.
 - `npm run check` checks the files the branch changes against `main`. A file the branch does not touch is never checked.
 - `npm run fix` formats those files and adds missing braces. Names are fixed by hand.
 - `npm test` runs the tests for the tools.
 
-Pull requests run the tests and the check in the same GitHub job that checks `game.json`. The checks read `.html`, `.js`, `.mjs`, and `.css` files, including the scripts inside a game's `index.html`.
+Pull requests run the tests and the check in the same GitHub job that checks `game.json`. The checks read `.html`, `.js`, `.mjs`, and `.css` files, including the `<script>` blocks inside a game's `index.html`.

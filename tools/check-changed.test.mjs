@@ -1,8 +1,11 @@
 /* Tests for the automatic checks: what they catch, what they let through, and how they fail. */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { changedFiles, checkText } from "./check-changed.mjs";
-import { scriptsOnly } from "./html-scripts.mjs";
 
 const GAME = "games/example/index.html";
 
@@ -104,36 +107,80 @@ test("fixing a game page changes the script in place", async () => {
   assert.equal(output, page("      if (window.ready) {\n        window.start();\n      }"));
 });
 
-test("only JavaScript script blocks are read, and nothing moves", () => {
-  const html =
-    '<p>if (a) b();</p>\n<script type="text/plain">const e = 1;</script>\n<script>go();</script>\n';
-  const kept = scriptsOnly(html);
-  assert.equal(kept.length, html.length);
-  assert.equal(kept.trim(), "go();");
-  assert.equal(kept.indexOf("go();"), html.indexOf("go();"));
-});
-
-test("fixing code that does not parse reports it and leaves the file alone", async () => {
+test("fixing code that does not parse reports it and leaves the text alone", async () => {
   const broken = "const total = ;\n";
   const { output, problems } = await checkText(broken, "sw.js", { fix: true });
   assert.equal(output, broken);
-  assert.ok(problems.some((problem) => /could not be formatted/.test(problem)));
-});
-
-test("a page with no script has nothing to lint", () => {
-  assert.equal(scriptsOnly("<p>Hello</p>\n").trim(), "");
-});
-
-test("an unclosed script block is left out instead of crashing", () => {
-  assert.equal(scriptsOnly("<script>const e = 1;").trim(), "");
+  assert.ok(problems.some((problem) => /^sw\.js:1:15 Parsing error/.test(problem)));
 });
 
 test("a base branch that does not exist gives a clear error", () => {
   assert.throws(() => changedFiles("no-such-branch"), /Could not find "no-such-branch"/);
 });
 
-test("changed files are limited to the kinds that get checked", () => {
-  for (const file of changedFiles("HEAD")) {
-    assert.match(file, /\.(html|js|mjs|css)$/);
+test("a page that starts with a byte order mark is fixed in the right place", async () => {
+  const { output } = await checkText(
+    "\uFEFF" + page("      if (window.ready) window.start();"),
+    GAME,
+    {
+      fix: true,
+    },
+  );
+  assert.equal(
+    output,
+    "\uFEFF" + page("      if (window.ready) {\n        window.start();\n      }"),
+  );
+});
+
+test("a module script block can use import, and is still checked", async () => {
+  const text = page('      import { start } from "./start.mjs";\n      const e = start();');
+  const problems = await problemsIn(text.replace("<script>", '<script type="module">'));
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /index\.html:9:13 .*\(id-length\)$/);
+});
+
+test("problems left after fixing point at lines in the fixed text", async () => {
+  const { problems } = await checkText("if (window.a) window.b();\nconst e = 1;\n", "sw.js", {
+    fix: true,
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^sw\.js:4:7 /);
+});
+
+function gitIn(folder, ...parts) {
+  execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...parts], {
+    cwd: folder,
+    stdio: "ignore",
+  });
+}
+
+test("changed files are the checked kinds that were added or edited, whatever their names", () => {
+  const folder = mkdtempSync(join(tmpdir(), "window-seat-check-"));
+  try {
+    const write = (name, text) => writeFileSync(join(folder, name), text);
+    gitIn(folder, "init", "--initial-branch=main");
+    for (const name of ["kept.js", "edited.js", "removed.js", "moved.js", "notes.md"]) {
+      write(name, `// ${name}\n`);
+    }
+    gitIn(folder, "add", ".");
+    gitIn(folder, "commit", "-m", "start");
+    gitIn(folder, "checkout", "-b", "work");
+    write("edited.js", "// edited\n");
+    write("notes.md", "edited\n");
+    gitIn(folder, "rm", "removed.js");
+    gitIn(folder, "mv", "moved.js", "renamed.js");
+    write("staged.css", "a {\n}\n");
+    gitIn(folder, "add", "staged.css");
+    gitIn(folder, "commit", "-m", "work");
+    write("café page.html", "<p>new</p>\n");
+    write("picture.png", "");
+    assert.deepEqual(changedFiles("main", folder), [
+      "café page.html",
+      "edited.js",
+      "renamed.js",
+      "staged.css",
+    ]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
   }
 });
