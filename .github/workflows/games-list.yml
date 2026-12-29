@@ -1,8 +1,9 @@
 name: Games list
 
 # games.json and the Games section of the README are generated from games/<slug>/game.json.
-# Pull requests only get their game.json files checked. After a merge to main, this workflow
-# rebuilds the two generated files and commits them, so game branches never edit a shared file.
+# Pull requests get their game.json files checked, and the code checks run on the files they
+# change. After a merge to main, this workflow rebuilds the two generated files and commits them,
+# so game branches never edit a shared file.
 
 on:
   pull_request:
@@ -18,7 +19,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The full history, so the code checks can tell which files the pull request changes.
+          fetch-depth: 0
       - run: node tools/build-games.mjs --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Check names, braces, and formatting in the changed files
+        env:
+          CHECK_BASE: origin/${{ github.base_ref }}
+        run: npm run check
 
   update:
     if: github.event_name == 'push'
