@@ -50,20 +50,19 @@ test("loop counters and positions can keep short names", async () => {
 
 test("a one-letter name inside a game page is reported on its own line", async () => {
   const problems = await problemsIn(page("      const e = 1;\n      window.total = e;"));
-  assert.equal(problems.length, 1);
-  assert.match(problems[0], /^games\/example\/index\.html:8:13 .*\(id-length\)$/);
+  assert.deepEqual(problems, [
+    "games/example/index.html:8:13 Identifier name 'e' is too short (< 2). (id-length)",
+  ]);
 });
 
 test("a shortened name is reported", async () => {
   const problems = await problemsIn('const btn = "play";\nconsole.log(btn);\n', "sw.js");
-  assert.equal(problems.length, 1);
-  assert.match(problems[0], /\(id-denylist\)$/);
+  assert.deepEqual(problems, ["sw.js:1:7 Identifier 'btn' is restricted. (id-denylist)"]);
 });
 
 test("an if without braces is reported", async () => {
   const problems = await problemsIn("if (window.ready) window.start();\n", "sw.js");
-  assert.equal(problems.length, 1);
-  assert.match(problems[0], /^sw\.js:1:\d+ .*\(curly\)$/);
+  assert.deepEqual(problems, ["sw.js:1:19 Expected { after 'if' condition. (curly)"]);
 });
 
 test("a braced body on the same line as its if is reported as unformatted", async () => {
@@ -82,7 +81,7 @@ test("a line over 100 characters is reported as unformatted", async () => {
 
 test("code that does not parse is reported, not skipped", async () => {
   const problems = await problemsIn(page("      const total = ;"));
-  assert.ok(problems.some((problem) => /index\.html:8:\d+ Parsing error/.test(problem)));
+  assert.ok(problems[0].startsWith("games/example/index.html:8:21 Parsing error"));
 });
 
 test("CSS files are checked for formatting only", async () => {
@@ -96,7 +95,7 @@ test("fixing adds braces and formats, and leaves names for a person", async () =
   });
   assert.equal(output, "const e = 1;\nif (e) {\n  window.start();\n}\n");
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /\(id-length\)$/);
+  assert.ok(problems[0].endsWith("(id-length)"));
 });
 
 test("fixing a game page changes the script in place", async () => {
@@ -110,13 +109,18 @@ test("fixing code that does not parse reports it and leaves the text alone", asy
   const broken = "const total = ;\n";
   const { output, problems } = await checkText(broken, "sw.js", { fix: true });
   assert.equal(output, broken);
-  assert.ok(problems.some((problem) => /^sw\.js:1:15 Parsing error/.test(problem)));
-  assert.ok(problems.some((problem) => /^sw\.js could not be formatted/.test(problem)));
+  assert.deepEqual(problems, [
+    "sw.js:1:15 Parsing error: Unexpected token ;",
+    "sw.js could not be formatted: Unexpected token (1:15)",
+  ]);
   assert.deepEqual(await problemsIn(broken, "sw.js"), problems);
 });
 
 test("a base branch that does not exist gives a clear error", () => {
-  assert.throws(() => changedFiles("no-such-branch"), /Could not find "no-such-branch"/);
+  assert.throws(
+    () => changedFiles("no-such-branch"),
+    (error) => error.message.startsWith('Could not find "no-such-branch" to compare against.'),
+  );
 });
 
 test("a page that starts with a byte order mark is fixed in the right place", async () => {
@@ -137,7 +141,8 @@ test("a module script block can use import, and is still checked", async () => {
   const text = page('      import { start } from "./start.mjs";\n      const e = start();');
   const problems = await problemsIn(text.replace("<script>", '<script type="module">'));
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /index\.html:9:13 .*\(id-length\)$/);
+  assert.ok(problems[0].startsWith("games/example/index.html:9:13 "));
+  assert.ok(problems[0].endsWith("(id-length)"));
 });
 
 test("problems left after fixing point at lines in the fixed text", async () => {
@@ -145,7 +150,7 @@ test("problems left after fixing point at lines in the fixed text", async () => 
     fix: true,
   });
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /^sw\.js:4:7 /);
+  assert.ok(problems[0].startsWith("sw.js:4:7 "));
 });
 
 function gitIn(folder, ...parts) {

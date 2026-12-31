@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { checkText } from "./check-changed.mjs";
 
 const GAME = "games/example/index.html";
+const IMPORT_REFUSED = "'import' and 'export' may appear only with 'sourceType: module'";
 
 async function problemsIn(text, file = GAME) {
   return (await checkText(text, file)).problems;
@@ -18,12 +19,12 @@ test("an import in a plain script block is reported, since the browser would ref
   const problems = await problemsIn(
     '<script>\n  import { start } from "./start.mjs";\n</script>\n',
   );
-  assert.ok(problems.some((problem) => /index\.html:2:\d+ Parsing error/.test(problem)));
+  assert.deepEqual(problems, [`games/example/index.html:2:3 Parsing error: ${IMPORT_REFUSED}`]);
 });
 
 test("an import in the service worker is reported too", async () => {
   const problems = await problemsIn('import { start } from "./start.mjs";\nstart();\n', "sw.js");
-  assert.ok(problems.some((problem) => /^sw\.js:1:\d+ Parsing error/.test(problem)));
+  assert.deepEqual(problems, [`sw.js:1:1 Parsing error: ${IMPORT_REFUSED}`]);
 });
 
 test("strict mode in one script block does not carry into the next", async () => {
