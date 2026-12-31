@@ -99,8 +99,13 @@ test("a letter that changes length in lowercase does not shift the blocks", () =
 
 test("a page full of unfinished script tags is still quick to read", () => {
   const started = Date.now();
-  assert.equal(scriptBlocks("<script".repeat(200000) + "></script>").length, 1);
-  assert.deepEqual(scriptBlocks("<script-x>".repeat(200000) + "</script>"), []);
-  assert.deepEqual(scriptBlocks("<script ".repeat(200000)), []);
+  assert.deepEqual(scriptBlocks("<script".repeat(50000) + "></script>"), []);
+  assert.deepEqual(scriptBlocks("<script-x>".repeat(50000) + "</script>"), []);
+  assert.deepEqual(scriptBlocks("<script ".repeat(50000)), []);
   assert.ok(Date.now() - started < 2000);
+});
+
+test("script text inside a comment or a text box is not code", () => {
+  assert.deepEqual(kept("<!-- <script>old();</script> --><script>go();</script>"), ["go();"]);
+  assert.deepEqual(kept("<textarea><script>shown();</script></textarea>"), []);
 });

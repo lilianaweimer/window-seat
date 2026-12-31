@@ -1,6 +1,5 @@
-const OPENING = "<script";
-const CLOSING = "</script";
-const ENDS_OF_A_TAG_NAME = [" ", "\t", "\n", "\r", "\f", "/", ">"];
+import { parse } from "parse5";
+
 const KEPT_CHARACTERS = ["\r", "\n", "\uFEFF"];
 const CLASSIC_TYPES = [
   "",
@@ -9,8 +8,6 @@ const CLASSIC_TYPES = [
   "text/ecmascript",
   "application/ecmascript",
 ];
-// matches ` type="text/javascript; charset=utf-8"` and captures `text/javascript`
-const TYPE_ATTRIBUTE = /\stype\s*=\s*["']?([^"'\s>;]*)/i;
 
 // A byte order mark is kept, because ESLint drops it and counts positions from after it.
 function blankOut(text) {
@@ -20,71 +17,46 @@ function blankOut(text) {
     .join("");
 }
 
-function kindOf(openingTag) {
-  const match = TYPE_ATTRIBUTE.exec(openingTag);
-  const type = match ? match[1].toLowerCase() : "";
+function kindOf(script) {
+  const typeAttribute = script.attrs.find((attribute) => attribute.name === "type");
+  const type = typeAttribute ? typeAttribute.value.split(";")[0].trim().toLowerCase() : "";
   if (type === "module") {
     return "module";
   }
   return CLASSIC_TYPES.includes(type) ? "classic" : "other";
 }
 
-// A > inside a quoted attribute does not end the tag.
-function endOfTag(html, from) {
-  let quote = "";
-  for (let i = from; i < html.length; i++) {
-    const character = html[i];
-    if (quote !== "") {
-      if (character === quote) {
-        quote = "";
-      }
-    } else if (character === '"' || character === "'") {
-      quote = character;
-    } else if (character === ">") {
-      return i;
-    }
-  }
-  return -1;
-}
-
-function isTagAt(html, position, tag) {
-  const name = html.slice(position, position + tag.length).toLowerCase();
-  return name === tag && ENDS_OF_A_TAG_NAME.includes(html[position + tag.length]);
-}
-
-function findTag(html, tag, from) {
-  let position = html.indexOf("<", from);
-  while (position !== -1 && !isTagAt(html, position, tag)) {
-    position = html.indexOf("<", position + 1);
-  }
-  return position;
-}
-
-function findScripts(html) {
+// A list of nodes still to visit, not a function that calls itself, so deep pages can't overflow.
+function findScripts(document) {
   const scripts = [];
-  let position = findTag(html, OPENING, 0);
-  while (position !== -1) {
-    const tagEnd = endOfTag(html, position + OPENING.length);
-    const start = tagEnd + 1;
-    const end = findTag(html, CLOSING, start);
-    if (tagEnd === -1 || end === -1) {
-      break;
+  const waiting = [document];
+  while (waiting.length > 0) {
+    const node = waiting.pop();
+    if (node.nodeName === "script" && node.sourceCodeLocation) {
+      scripts.push(node);
     }
-    scripts.push({ kind: kindOf(html.slice(position, start)), start, end });
-    position = findTag(html, OPENING, end + CLOSING.length);
+    for (const child of [...(node.childNodes ?? []), ...(node.content?.childNodes ?? [])]) {
+      waiting.push(child);
+    }
   }
-  return scripts;
+  return scripts.sort(
+    (first, second) => first.sourceCodeLocation.startOffset - second.sourceCodeLocation.startOffset,
+  );
 }
 
 // The text around each <script> block becomes spaces, so ESLint's positions match the HTML file.
 export function scriptBlocks(html) {
+  const blank = blankOut(html);
   const blocks = [];
-  for (const { kind, start, end } of findScripts(html)) {
-    if (kind === "other") {
+  for (const script of findScripts(parse(html, { sourceCodeLocationInfo: true }))) {
+    const { startTag, endTag } = script.sourceCodeLocation;
+    const kind = kindOf(script);
+    if (!startTag || !endTag || kind === "other") {
       continue;
     }
-    const text =
-      blankOut(html.slice(0, start)) + html.slice(start, end) + blankOut(html.slice(end));
+    const start = startTag.endOffset;
+    const end = endTag.startOffset;
+    const text = blank.slice(0, start) + html.slice(start, end) + blank.slice(end);
     blocks.push({ text, filename: kind === "module" ? "script.mjs" : "script.js" });
   }
   return blocks;
