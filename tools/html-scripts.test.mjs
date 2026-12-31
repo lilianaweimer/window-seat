@@ -109,3 +109,11 @@ test("script text inside a comment or a text box is not code", () => {
   assert.deepEqual(kept("<!-- <script>old();</script> --><script>go();</script>"), ["go();"]);
   assert.deepEqual(kept("<textarea><script>shown();</script></textarea>"), []);
 });
+
+test("a script inside a template is found", () => {
+  assert.deepEqual(kept("<template><script>go();</script></template>"), ["go();"]);
+});
+
+test("a script tag written as self-closing still opens a block, as in browsers", () => {
+  assert.deepEqual(kept("<script/>go();</script>"), ["go();"]);
+});
