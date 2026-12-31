@@ -79,3 +79,28 @@ test("an attribute value that mentions a type is not the type", () => {
 test("a script tag that never ends is left out", () => {
   assert.deepEqual(scriptBlocks('<script data-note="unfinished'), []);
 });
+
+test("a closing tag can be written in capitals or with space before its end", () => {
+  assert.deepEqual(kept("<script>one();</SCRIPT\n><script>two();</script >"), ["one();", "two();"]);
+});
+
+test("text that only starts like a closing tag does not end the block", () => {
+  const body = 'const note = "</scripts>"; // see </script-loader>';
+  assert.deepEqual(kept(`<script>${body}</script>`), [body]);
+});
+
+test("a letter that changes length in lowercase does not shift the blocks", () => {
+  const html =
+    '<p>\u0130stanbul</p>\n<script>const city = "\u0130zmir";</script><script>go();</script>';
+  const blocks = scriptBlocks(html);
+  assert.deepEqual(kept(html), ['const city = "\u0130zmir";', "go();"]);
+  assert.ok(blocks.every((block) => block.text.length === html.length));
+});
+
+test("a page full of unfinished script tags is still quick to read", () => {
+  const started = Date.now();
+  assert.equal(scriptBlocks("<script".repeat(200000) + "></script>").length, 1);
+  assert.deepEqual(scriptBlocks("<script-x>".repeat(200000) + "</script>"), []);
+  assert.deepEqual(scriptBlocks("<script ".repeat(200000)), []);
+  assert.ok(Date.now() - started < 2000);
+});

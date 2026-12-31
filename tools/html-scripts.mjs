@@ -1,6 +1,6 @@
 const OPENING = "<script";
 const CLOSING = "</script";
-const ENDS_OF_A_TAG_NAME = [" ", "\t", "\n", "\r", "\f", ">"];
+const ENDS_OF_A_TAG_NAME = [" ", "\t", "\n", "\r", "\f", "/", ">"];
 const KEPT_CHARACTERS = ["\r", "\n", "\uFEFF"];
 const CLASSIC_TYPES = [
   "",
@@ -9,7 +9,7 @@ const CLASSIC_TYPES = [
   "text/ecmascript",
   "application/ecmascript",
 ];
-// matches ` type="module"` and captures `module`
+// matches ` type="text/javascript; charset=utf-8"` and captures `text/javascript`
 const TYPE_ATTRIBUTE = /\stype\s*=\s*["']?([^"'\s>;]*)/i;
 
 // A byte order mark is kept, because ESLint drops it and counts positions from after it.
@@ -47,24 +47,31 @@ function endOfTag(html, from) {
   return -1;
 }
 
+function isTagAt(html, position, tag) {
+  const name = html.slice(position, position + tag.length).toLowerCase();
+  return name === tag && ENDS_OF_A_TAG_NAME.includes(html[position + tag.length]);
+}
+
+function findTag(html, tag, from) {
+  let position = html.indexOf("<", from);
+  while (position !== -1 && !isTagAt(html, position, tag)) {
+    position = html.indexOf("<", position + 1);
+  }
+  return position;
+}
+
 function findScripts(html) {
-  const lowercase = html.toLowerCase();
   const scripts = [];
-  let position = lowercase.indexOf(OPENING);
+  let position = findTag(html, OPENING, 0);
   while (position !== -1) {
-    const afterName = position + OPENING.length;
-    const tagEnd = endOfTag(html, afterName);
+    const tagEnd = endOfTag(html, position + OPENING.length);
     const start = tagEnd + 1;
-    const end = lowercase.indexOf(CLOSING, start);
+    const end = findTag(html, CLOSING, start);
     if (tagEnd === -1 || end === -1) {
       break;
     }
-    if (ENDS_OF_A_TAG_NAME.includes(html[afterName])) {
-      scripts.push({ kind: kindOf(html.slice(position, start)), start, end });
-      position = lowercase.indexOf(OPENING, end + CLOSING.length);
-    } else {
-      position = lowercase.indexOf(OPENING, afterName);
-    }
+    scripts.push({ kind: kindOf(html.slice(position, start)), start, end });
+    position = findTag(html, OPENING, end + CLOSING.length);
   }
   return scripts;
 }
