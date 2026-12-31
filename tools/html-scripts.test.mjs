@@ -63,3 +63,19 @@ test("an empty page and an empty script block are fine", () => {
   assert.deepEqual(scriptBlocks(""), []);
   assert.deepEqual(kept("<script></script>"), [""]);
 });
+
+test("the type is found however the attribute is spaced, quoted, or cased", () => {
+  const html = "<script TYPE = 'Module'>one();</script><script\n  type=module>two();</script>";
+  assert.deepEqual(
+    scriptBlocks(html).map((block) => block.filename),
+    ["script.mjs", "script.mjs"],
+  );
+});
+
+test("an attribute value that mentions a type is not the type", () => {
+  assert.deepEqual(kept('<script data-kind="type">go();</script>'), ["go();"]);
+});
+
+test("a script tag that never ends is left out", () => {
+  assert.deepEqual(scriptBlocks('<script data-note="unfinished'), []);
+});
