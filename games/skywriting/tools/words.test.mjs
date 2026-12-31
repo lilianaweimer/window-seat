@@ -68,6 +68,10 @@ test("readLists fails when a list line holds anything but lowercase letters", ()
   }
 });
 
+test("readLists accepts an empty list", () => {
+  assert.deepEqual(readLists(TINY_PAGE.replace("gusts", "")).extras, []);
+});
+
 test("readLists fails when a list is not whole words", () => {
   assert.throws(() => readLists(TINY_PAGE.replace("gusts", "gust")), /not whole words/);
 });

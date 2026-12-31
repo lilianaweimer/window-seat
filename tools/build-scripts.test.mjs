@@ -10,8 +10,7 @@ import { readLists, writeLists } from "../games/skywriting/tools/words.mjs";
 import { loadWordlistIfInstalled } from "./scowl.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
-/* Matches the "\n    at main (build.mjs:38:9)" lines of an error's stack trace. */
-const STACK_TRACE_LINE = /\n\s+at /;
+const STACK_TRACE_INDENT = "\n    at ";
 const GAMES = ["skywriting", "formation"];
 const hasWordlist = loadWordlistIfInstalled() !== null;
 const needsWordlist = hasWordlist ? {} : { skip: "wordlist-english is not installed" };
@@ -103,7 +102,7 @@ test("a script run through a link still runs, and fails with a short message", (
   const run = runNode([scriptPath(linkedRepo, "skywriting"), "--check"], { WORDLIST: folder });
   assert.equal(run.status, 1);
   assert.match(run.output, /npm install wordlist-english/);
-  assert.doesNotMatch(run.output, STACK_TRACE_LINE);
+  assert.equal(run.output.includes(STACK_TRACE_INDENT), false);
 });
 
 test("DEBUG=1 shows where a failure came from", (testContext) => {
@@ -111,5 +110,5 @@ test("DEBUG=1 shows where a failure came from", (testContext) => {
   const environment = { WORDLIST: folder, DEBUG: "1" };
   const run = runNode([scriptPath(REPO_ROOT, "skywriting"), "--check"], environment);
   assert.equal(run.status, 1);
-  assert.match(run.output, STACK_TRACE_LINE);
+  assert.equal(run.output.includes(STACK_TRACE_INDENT), true);
 });

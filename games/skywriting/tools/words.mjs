@@ -49,7 +49,9 @@ export function readLists(html) {
   const extras = readBetween(html, EXTRAS_START, LIST_END);
   const isLetters = (joined) => joined === "" || LOWERCASE_LETTERS_ONLY.test(joined);
   if (answers === null || extras === null || !isLetters(answers) || !isLetters(extras)) {
-    throw new Error('index.html has no `var A = "..."` or `var X = "..."` line to read.');
+    throw new Error(
+      'index.html has no `var A = "..."` or `var X = "..."` line of lowercase letters to read.',
+    );
   }
   return { answers: splitWords(answers), extras: splitWords(extras) };
 }

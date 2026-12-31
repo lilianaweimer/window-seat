@@ -64,7 +64,12 @@ test("buildData keeps blocked words out of both lists and answers out of the rar
 test("readData fails when the data line is missing or broken", () => {
   assert.throws(() => readData("<p>no script</p>"), /no `var DATA/);
   assert.throws(() => readData('var DATA = {"c":"able",};'), SyntaxError);
-  for (const notAnObject of ["var DATA = null;", "var DATA = ;", "var DATA = load();"]) {
+  for (const notAnObject of [
+    "var DATA = null;",
+    "var DATA = ;",
+    "var DATA = [{}];",
+    "var DATA = {} + 1;",
+  ]) {
     assert.throws(() => readData(notAnObject), /no `var DATA/, notAnObject);
   }
 });
