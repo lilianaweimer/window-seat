@@ -14,6 +14,8 @@ import {
   writeData,
 } from "./words.mjs";
 
+/* Matches "abcdefg", but not "Abcdefg" or "abc defg". */
+const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
 const PAGE = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const TINY_PAGE = '<script>\nvar DATA = {"c":"able","x":"","p":""};\nvar KEY = "k";\n</script>';
 const FULL_FORMATION = "abcdefg";
@@ -90,7 +92,9 @@ test("every puzzle in index.html is seven different letters and has a full-forma
     }
   }
   for (const puzzle of puzzles) {
-    assert.match(puzzle, new RegExp(`^[a-rt-z]{${PUZZLE_LETTERS}}$`));
+    assert.equal(puzzle.length, PUZZLE_LETTERS, puzzle);
+    assert.match(puzzle, LOWERCASE_LETTERS_ONLY);
+    assert.equal(puzzle.includes("s"), false, puzzle);
     assert.equal(new Set(puzzle).size, PUZZLE_LETTERS, puzzle);
     assert.equal(fullFormations.has([...puzzle].sort().join("")), true, puzzle);
   }
@@ -115,5 +119,6 @@ test("a blocklist entry that matches no word is reported, not ignored", () => {
 test("the data line is still found when the page is indented", () => {
   const indented = TINY_PAGE.replace("var DATA", "  var DATA");
   assert.equal(readData(indented).c, "able");
-  assert.match(writeData(indented, { c: "bale", x: "", p: "" }), /^ {2}var DATA = \{"c":"bale"/m);
+  const written = writeData(indented, { c: "bale", x: "", p: "" });
+  assert.equal(written.includes('\n  var DATA = {"c":"bale"'), true);
 });

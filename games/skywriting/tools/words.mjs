@@ -1,14 +1,16 @@
+import { readBetween, writeBetween } from "../../../tools/page-line.mjs";
 import { assertAllBlockedWordsExist } from "../../../tools/scowl.mjs";
 
 export const WORD_LENGTH = 5;
 
-const ANSWERS_LINE = /^( *var A = ")[a-z]*(";)$/m;
-const EXTRAS_LINE = /^( *var X = ")[a-z]*(";)$/m;
+const ANSWERS_START = 'var A = "';
+const EXTRAS_START = 'var X = "';
+const LIST_END = '";';
 // Words like glass, bonus, and basis end in "s" without being a plural.
-const NOT_A_PLURAL_ENDING = /(ss|us|is)$/;
+const NOT_PLURAL_ENDINGS = ["ss", "us", "is"];
 
 export function isSimplePlural(word, commonWords) {
-  if (!word.endsWith("s") || NOT_A_PLURAL_ENDING.test(word)) {
+  if (!word.endsWith("s") || NOT_PLURAL_ENDINGS.some((ending) => word.endsWith(ending))) {
     return false;
   }
   const withoutS = word.slice(0, -1);
@@ -43,23 +45,18 @@ export function buildLists({ commonWords, allWords, blocked }) {
 }
 
 export function readLists(html) {
-  const answersMatch = html.match(ANSWERS_LINE);
-  const extrasMatch = html.match(EXTRAS_LINE);
-  if (!answersMatch || !extrasMatch) {
+  const answers = readBetween(html, ANSWERS_START, LIST_END);
+  const extras = readBetween(html, EXTRAS_START, LIST_END);
+  if (answers === null || extras === null) {
     throw new Error('index.html has no `var A = "..."` or `var X = "..."` line to read.');
   }
-  const quoted = (line) => line.slice(line.indexOf('"') + 1, line.lastIndexOf('"'));
-  return {
-    answers: splitWords(quoted(answersMatch[0])),
-    extras: splitWords(quoted(extrasMatch[0])),
-  };
+  return { answers: splitWords(answers), extras: splitWords(extras) };
 }
 
 export function writeLists(html, { answers, extras }) {
   readLists(html);
-  return html
-    .replace(ANSWERS_LINE, (line, before, after) => before + answers.join("") + after)
-    .replace(EXTRAS_LINE, (line, before, after) => before + extras.join("") + after);
+  const withAnswers = writeBetween(html, ANSWERS_START, LIST_END, answers.join(""));
+  return writeBetween(withAnswers, EXTRAS_START, LIST_END, extras.join(""));
 }
 
 function splitWords(joined) {

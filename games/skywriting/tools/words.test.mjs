@@ -12,6 +12,8 @@ import {
   WORD_LENGTH,
 } from "./words.mjs";
 
+/* Matches "cloud", but not "Cloud" or "can't". */
+const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
 const PAGE = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const TINY_PAGE =
   '<script>\n  var A = "cloudstorm";\n  var X = "gusts";\n  var KEY = "k";\n</script>';
@@ -87,7 +89,8 @@ test("the lists in index.html are sorted, the right length, and don't overlap", 
   assert.equal(answerSet.size, answers.length);
   assert.equal(new Set(extras).size, extras.length);
   for (const word of [...answers, ...extras]) {
-    assert.match(word, new RegExp(`^[a-z]{${WORD_LENGTH}}$`));
+    assert.equal(word.length, WORD_LENGTH, word);
+    assert.match(word, LOWERCASE_LETTERS_ONLY);
   }
   assert.deepEqual(
     extras.filter((word) => answerSet.has(word)),
@@ -116,5 +119,5 @@ test("a blocklist entry that matches no word is reported, not ignored", () => {
 
 test("a dollar sign in a list is written as it is, not read as a pattern", () => {
   const written = writeLists(TINY_PAGE, { answers: ["$1$2x"], extras: [] });
-  assert.match(written, /var A = "\$1\$2x";/);
+  assert.equal(written.includes('var A = "$1$2x";'), true);
 });

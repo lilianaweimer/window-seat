@@ -5,9 +5,13 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { readData, writeData } from "../games/formation/tools/words.mjs";
+import { readLists, writeLists } from "../games/skywriting/tools/words.mjs";
 import { loadWordlistIfInstalled } from "./scowl.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
+/* Matches the "\n    at main (build.mjs:38:9)" lines of an error's stack trace. */
+const STACK_TRACE_LINE = /\n\s+at /;
 const GAMES = ["skywriting", "formation"];
 const hasWordlist = loadWordlistIfInstalled() !== null;
 const needsWordlist = hasWordlist ? {} : { skip: "wordlist-english is not installed" };
@@ -30,15 +34,23 @@ function runNode(nodeArguments, environment = {}) {
   return { status: run.status, output: run.stdout + run.stderr };
 }
 
+const STALE_PAGE_MAKERS = {
+  skywriting: (page) => {
+    const lists = readLists(page);
+    return writeLists(page, { ...lists, answers: lists.answers.slice(1) });
+  },
+  formation: (page) => {
+    const data = readData(page);
+    return writeData(page, { ...data, c: data.c.slice(data.c.indexOf(" ") + 1) });
+  },
+};
+
 function copyRepoWithStalePage(folder, game) {
   fs.cpSync(path.join(REPO_ROOT, "tools"), path.join(folder, "tools"), { recursive: true });
   const gameFolder = path.join(folder, "games", game);
   fs.cpSync(path.join(REPO_ROOT, "games", game), gameFolder, { recursive: true });
   const pagePath = path.join(gameFolder, "index.html");
-  const stalePage = fs
-    .readFileSync(pagePath, "utf8")
-    .replace(/^( *var A = ")[a-z]{5}/m, "$1")
-    .replace(/^( *var DATA = \{"c":")[a-z]+ /m, "$1");
+  const stalePage = STALE_PAGE_MAKERS[game](fs.readFileSync(pagePath, "utf8"));
   fs.writeFileSync(pagePath, stalePage);
   return { pagePath, stalePage };
 }
@@ -91,7 +103,7 @@ test("a script run through a link still runs, and fails with a short message", (
   const run = runNode([scriptPath(linkedRepo, "skywriting"), "--check"], { WORDLIST: folder });
   assert.equal(run.status, 1);
   assert.match(run.output, /npm install wordlist-english/);
-  assert.doesNotMatch(run.output, /\n\s+at /);
+  assert.doesNotMatch(run.output, STACK_TRACE_LINE);
 });
 
 test("DEBUG=1 shows where a failure came from", (testContext) => {
@@ -99,5 +111,5 @@ test("DEBUG=1 shows where a failure came from", (testContext) => {
   const environment = { WORDLIST: folder, DEBUG: "1" };
   const run = runNode([scriptPath(REPO_ROOT, "skywriting"), "--check"], environment);
   assert.equal(run.status, 1);
-  assert.match(run.output, /\n\s+at /);
+  assert.match(run.output, STACK_TRACE_LINE);
 });

@@ -1,3 +1,4 @@
+import { readBetween, writeBetween } from "../../../tools/page-line.mjs";
 import { assertAllBlockedWordsExist } from "../../../tools/scowl.mjs";
 
 export const PUZZLE_LETTERS = 7;
@@ -6,7 +7,8 @@ export const SHORTEST_WORD = 4;
 export const FEWEST_ANSWERS = 18;
 export const MOST_ANSWERS = 55;
 
-const DATA_LINE = /^( *var DATA = )(\{.*\})(;)$/m;
+const DATA_START = "var DATA = ";
+const DATA_END = ";";
 const CODE_OF_A = "a".charCodeAt(0);
 
 /* No S, because adding one to every noun and verb would make the answer lists dull. */
@@ -69,17 +71,14 @@ export function buildData({ commonWords, rareWords, blocked }) {
 }
 
 export function readData(html) {
-  const match = html.match(DATA_LINE);
-  if (!match) {
+  const json = readBetween(html, DATA_START, DATA_END);
+  if (json === null) {
     throw new Error("index.html has no `var DATA = {...};` line to read.");
   }
-  return JSON.parse(match[2]);
+  return JSON.parse(json);
 }
 
 export function writeData(html, data) {
   readData(html);
-  return html.replace(
-    DATA_LINE,
-    (line, before, json, after) => before + JSON.stringify(data) + after,
-  );
+  return writeBetween(html, DATA_START, DATA_END, JSON.stringify(data));
 }
