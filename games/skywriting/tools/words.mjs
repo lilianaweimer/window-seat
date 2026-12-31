@@ -1,5 +1,5 @@
 import { readBetween, writeBetween } from "../../../tools/page-line.mjs";
-import { assertAllBlockedWordsExist } from "../../../tools/scowl.mjs";
+import { assertAllBlockedWordsExist, LOWERCASE_LETTERS_ONLY } from "../../../tools/scowl.mjs";
 
 export const WORD_LENGTH = 5;
 
@@ -47,7 +47,8 @@ export function buildLists({ commonWords, allWords, blocked }) {
 export function readLists(html) {
   const answers = readBetween(html, ANSWERS_START, LIST_END);
   const extras = readBetween(html, EXTRAS_START, LIST_END);
-  if (answers === null || extras === null) {
+  const isLetters = (joined) => joined === "" || LOWERCASE_LETTERS_ONLY.test(joined);
+  if (answers === null || extras === null || !isLetters(answers) || !isLetters(extras)) {
     throw new Error('index.html has no `var A = "..."` or `var X = "..."` line to read.');
   }
   return { answers: splitWords(answers), extras: splitWords(extras) };

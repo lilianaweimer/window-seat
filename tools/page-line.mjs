@@ -1,8 +1,10 @@
 /* Finds the one line of a game page that holds its data, for example `  var A = "cloudstorm";`. */
 function findLine(lines, start, end) {
-  return lines.findIndex(
-    (line) => line.trimStart().startsWith(start) && line.trimEnd().endsWith(end),
-  );
+  const shortestMatch = start.length + end.length;
+  return lines.findIndex((line) => {
+    const text = line.trim();
+    return text.length >= shortestMatch && text.startsWith(start) && text.endsWith(end);
+  });
 }
 
 export function readBetween(html, start, end) {

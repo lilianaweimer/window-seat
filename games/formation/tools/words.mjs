@@ -72,7 +72,7 @@ export function buildData({ commonWords, rareWords, blocked }) {
 
 export function readData(html) {
   const json = readBetween(html, DATA_START, DATA_END);
-  if (json === null) {
+  if (json === null || !json.startsWith("{") || !json.endsWith("}")) {
     throw new Error("index.html has no `var DATA = {...};` line to read.");
   }
   return JSON.parse(json);

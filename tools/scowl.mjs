@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 /* Matches "cloud", but not "Paris" or "can't". */
-const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
+export const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
 /* SCOWL sorts words into tiers by how common they are: 10 is everyday, 70 is obscure. */
 const COMMONEST_TIER = 10;
 const NOT_INSTALLED = "WORDLIST_NOT_INSTALLED";

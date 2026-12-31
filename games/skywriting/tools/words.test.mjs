@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { loadWordlistIfInstalled } from "../../../tools/scowl.mjs";
+import { loadWordlistIfInstalled, LOWERCASE_LETTERS_ONLY } from "../../../tools/scowl.mjs";
 import { buildFromScowl } from "./build.mjs";
 import {
   buildLists,
@@ -12,8 +12,6 @@ import {
   WORD_LENGTH,
 } from "./words.mjs";
 
-/* Matches "cloud", but not "Cloud" or "can't". */
-const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
 const PAGE = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const TINY_PAGE =
   '<script>\n  var A = "cloudstorm";\n  var X = "gusts";\n  var KEY = "k";\n</script>';
@@ -62,6 +60,12 @@ test("readLists splits the joined strings into words", () => {
 test("readLists fails when a list line is missing", () => {
   assert.throws(() => readLists('<script>\n  var A = "cloud";\n</script>'), /no `var A/);
   assert.throws(() => readLists(""), /no `var A/);
+});
+
+test("readLists fails when a list line holds anything but lowercase letters", () => {
+  for (const badList of ["CLOUDstorm", "cloud-torm", 'cloud"; var B = "storm']) {
+    assert.throws(() => readLists(TINY_PAGE.replace("cloudstorm", badList)), /no `var A/, badList);
+  }
 });
 
 test("readLists fails when a list is not whole words", () => {

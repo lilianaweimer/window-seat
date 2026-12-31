@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { loadWordlistIfInstalled } from "../../../tools/scowl.mjs";
+import { loadWordlistIfInstalled, LOWERCASE_LETTERS_ONLY } from "../../../tools/scowl.mjs";
 import { buildFromScowl } from "./build.mjs";
 import {
   buildData,
@@ -14,8 +14,6 @@ import {
   writeData,
 } from "./words.mjs";
 
-/* Matches "abcdefg", but not "Abcdefg" or "abc defg". */
-const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
 const PAGE = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const TINY_PAGE = '<script>\nvar DATA = {"c":"able","x":"","p":""};\nvar KEY = "k";\n</script>';
 const FULL_FORMATION = "abcdefg";
@@ -66,6 +64,9 @@ test("buildData keeps blocked words out of both lists and answers out of the rar
 test("readData fails when the data line is missing or broken", () => {
   assert.throws(() => readData("<p>no script</p>"), /no `var DATA/);
   assert.throws(() => readData('var DATA = {"c":"able",};'), SyntaxError);
+  for (const notAnObject of ["var DATA = null;", "var DATA = ;", "var DATA = load();"]) {
+    assert.throws(() => readData(notAnObject), /no `var DATA/, notAnObject);
+  }
 });
 
 test("writeData changes only the data line", () => {
