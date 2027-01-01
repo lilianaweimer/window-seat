@@ -2,14 +2,13 @@ import { readBetween, writeBetween } from "../../../tools/page-line.mjs";
 import { assertAllBlockedWordsExist } from "../../../tools/blocklist.mjs";
 
 export const PUZZLE_LETTERS = 7;
-export const SHORTEST_WORD = 4;
+const SHORTEST_WORD = 4;
 // A lead letter is only offered when it gives a game that is neither thin nor endless.
 export const FEWEST_ANSWERS = 18;
 export const MOST_ANSWERS = 55;
 
 const DATA_START = "var DATA = ";
 const DATA_END = ";";
-const CODE_OF_A = "a".charCodeAt(0);
 
 /* No S, because adding one to every noun and verb would make the answer lists dull. */
 export function fitsTheGame(word) {
@@ -18,45 +17,48 @@ export function fitsTheGame(word) {
   );
 }
 
-// One bit per letter of the alphabet, so "is this word made from these letters" is one AND.
-function letterBits(word) {
-  let bits = 0;
-  for (const letter of word) {
-    bits |= 1 << (letter.charCodeAt(0) - CODE_OF_A);
-  }
-  return bits;
+function distinctLetters(word) {
+  return [...new Set(word)].sort().join("");
 }
 
 /* The page picks the daily puzzle by position, so the order must not change between rebuilds. */
 export function buildPuzzles(answers) {
-  const wordCountByBits = new Map();
-  const letterSets = new Set();
+  const wordCountByLetters = new Map();
+  const fullLetterSets = new Set();
   for (const word of answers) {
-    const bits = letterBits(word);
-    wordCountByBits.set(bits, (wordCountByBits.get(bits) || 0) + 1);
-    if (new Set(word).size === PUZZLE_LETTERS) {
-      letterSets.add([...new Set(word)].sort().join(""));
+    const letters = distinctLetters(word);
+    wordCountByLetters.set(letters, (wordCountByLetters.get(letters) || 0) + 1);
+    if (letters.length === PUZZLE_LETTERS) {
+      fullLetterSets.add(letters);
     }
   }
 
   const puzzles = [];
-  for (const letters of letterSets) {
-    const setBits = letterBits(letters);
-    for (const lead of letters) {
-      const leadBit = letterBits(lead);
-      let answerCount = 0;
-      for (const [bits, wordCount] of wordCountByBits) {
-        if ((bits & ~setBits) === 0 && (bits & leadBit) !== 0) {
-          answerCount += wordCount;
-        }
-      }
+  for (const puzzleLetters of fullLetterSets) {
+    const answerCountByLead = countAnswersByLead(puzzleLetters, wordCountByLetters);
+    for (const lead of puzzleLetters) {
+      const answerCount = answerCountByLead.get(lead) || 0;
       if (answerCount >= FEWEST_ANSWERS && answerCount <= MOST_ANSWERS) {
         /* Lead letter first, then the other six. */
-        puzzles.push(lead + letters.replace(lead, ""));
+        puzzles.push(lead + puzzleLetters.replace(lead, ""));
       }
     }
   }
   return puzzles;
+}
+
+/* A word is an answer for a lead letter when it uses only the puzzle's letters, lead included. */
+function countAnswersByLead(puzzleLetters, wordCountByLetters) {
+  const answerCountByLead = new Map();
+  for (const [letters, wordCount] of wordCountByLetters) {
+    if (![...letters].every((letter) => puzzleLetters.includes(letter))) {
+      continue;
+    }
+    for (const letter of letters) {
+      answerCountByLead.set(letter, (answerCountByLead.get(letter) || 0) + wordCount);
+    }
+  }
+  return answerCountByLead;
 }
 
 export function buildData({ commonWords, rareWords, blocked }) {

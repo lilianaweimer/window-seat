@@ -6,9 +6,9 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { readData, writeData } from "../games/formation/tools/words.mjs";
 import { readLists, writeLists } from "../games/skywriting/tools/words.mjs";
-import { gameFiles, isCheckOnly } from "./build-script.mjs";
+import { checkOrRewritePage, gameFiles, isCheckOnly } from "./build-script.mjs";
 import { wordlistFolder } from "./scowl.mjs";
-import { REPO_ROOT } from "./word-data-constants.mjs";
+import { REPO_ROOT, WORDLIST_PACKAGE } from "./word-data-constants.mjs";
 import { makeTemporaryFolder } from "./temporary-folder-test-helpers.mjs";
 import { NEEDS_WORDLIST } from "./wordlist-test-helpers.mjs";
 
@@ -81,6 +81,10 @@ for (const game of GAMES) {
       const originalPath = gameFiles(pathToFileURL(scriptPath(REPO_ROOT, game)).href).pagePath;
       const original = fs.readFileSync(originalPath, "utf8");
       assert.equal(fs.readFileSync(pagePath, "utf8"), original);
+      const recheck = runNode([scriptPath(folder, game), "--check"], {
+        WORDLIST: wordlistFolder(),
+      });
+      assert.equal(recheck.status, 0);
     },
   );
 }
@@ -91,7 +95,7 @@ test("a script run through a link still runs, and fails with a short message", (
   fs.symlinkSync(REPO_ROOT, linkedRepo, "junction");
   const run = runNode([scriptPath(linkedRepo, "skywriting"), "--check"], { WORDLIST: folder });
   assert.equal(run.status, 1);
-  assert.match(run.output, /npm install wordlist-english/);
+  assert.equal(run.output.includes(`npm install ${WORDLIST_PACKAGE}`), true);
   assert.equal(run.output.includes(STACK_TRACE_INDENT), false);
 });
 
@@ -115,4 +119,36 @@ test("gameFiles finds the page and the blocklist from a build script's own locat
   const files = gameFiles(pathToFileURL(path.join(gameFolder, "tools", "build.mjs")).href);
   assert.equal(files.pagePath, path.join(gameFolder, "index.html"));
   assert.equal(files.blocklistPath, path.join(gameFolder, "tools", "blocklist.txt"));
+});
+
+function checkOrRewriteInFolder(testContext, { newPage, checkOnly }) {
+  const pagePath = path.join(makeTemporaryFolder(testContext), "index.html");
+  fs.writeFileSync(pagePath, "old page");
+  const exitCodeBefore = process.exitCode;
+  testContext.after(() => {
+    process.exitCode = exitCodeBefore;
+  });
+  testContext.mock.method(console, "log", () => {});
+  testContext.mock.method(console, "error", () => {});
+  checkOrRewritePage({ pagePath, page: "old page", newPage, summary: "1 word", checkOnly });
+  const result = { written: fs.readFileSync(pagePath, "utf8"), exitCode: process.exitCode };
+  process.exitCode = exitCodeBefore;
+  return result;
+}
+
+test("a page that is already up to date is left alone and is not a failure", (testContext) => {
+  for (const checkOnly of [true, false]) {
+    const result = checkOrRewriteInFolder(testContext, { newPage: "old page", checkOnly });
+    assert.deepEqual(result, { written: "old page", exitCode: undefined });
+  }
+});
+
+test("a check on an out-of-date page fails without writing", (testContext) => {
+  const result = checkOrRewriteInFolder(testContext, { newPage: "new page", checkOnly: true });
+  assert.deepEqual(result, { written: "old page", exitCode: 1 });
+});
+
+test("a build writes the new page", (testContext) => {
+  const result = checkOrRewriteInFolder(testContext, { newPage: "new page", checkOnly: false });
+  assert.deepEqual(result, { written: "new page", exitCode: undefined });
 });

@@ -16,10 +16,9 @@ const FAKE_WORDLIST = {
 };
 
 test("loadWordlist says how to install the package when it is missing", (testContext) => {
-  assert.throws(
-    () => loadWordlist(makeTemporaryFolder(testContext)),
-    /npm install wordlist-english/,
-  );
+  assert.throws(() => loadWordlist(makeTemporaryFolder(testContext)), {
+    code: WORDLIST_NOT_INSTALLED,
+  });
 });
 
 test("a package that is installed but broken is not mistaken for a missing one", (testContext) => {
@@ -42,7 +41,7 @@ test("a WORDLIST that points at the wrong folder is an error", (testContext) => 
     }
   });
   process.env.WORDLIST = makeTemporaryFolder(testContext);
-  assert.throws(() => loadWordlistIfInstalled(), /npm install wordlist-english/);
+  assert.throws(() => loadWordlistIfInstalled(), { code: WORDLIST_NOT_INSTALLED });
 });
 
 test("wordsInTiers keeps only the asked dialects and tiers", () => {
