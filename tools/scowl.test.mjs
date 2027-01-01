@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import {
   assertAllBlockedWordsExist,
-  isCheckOnly,
   loadWordlist,
   loadWordlistIfInstalled,
   parseBlocklist,
   wordsInTiers,
 } from "./scowl.mjs";
+import { makeTemporaryFolder } from "./word-data-test-helpers.mjs";
 
 const FAKE_WORDLIST = {
   "english/10": ["cloud", "sky"],
@@ -21,23 +20,20 @@ const FAKE_WORDLIST = {
   english: ["cloud", "sky", "nimbus", "virga", "everything"],
 };
 
-function makeEmptyFolder(testContext) {
-  const emptyFolder = fs.mkdtempSync(path.join(os.tmpdir(), "no-wordlist-"));
-  testContext.after(() => fs.rmSync(emptyFolder, { recursive: true }));
-  return emptyFolder;
-}
-
 test("loadWordlist says how to install the package when it is missing", (testContext) => {
-  assert.throws(() => loadWordlist(makeEmptyFolder(testContext)), /npm install wordlist-english/);
+  assert.throws(
+    () => loadWordlist(makeTemporaryFolder(testContext)),
+    /npm install wordlist-english/,
+  );
 });
 
 test("a package that is installed but broken is not mistaken for a missing one", (testContext) => {
-  const folder = makeEmptyFolder(testContext);
+  const folder = makeTemporaryFolder(testContext);
   const packageFolder = path.join(folder, "node_modules", "wordlist-english");
   fs.mkdirSync(packageFolder, { recursive: true });
   fs.writeFileSync(path.join(packageFolder, "index.js"), 'require("a-missing-dependency");');
   assert.throws(() => loadWordlist(folder), { code: "MODULE_NOT_FOUND" });
-  const missing = makeEmptyFolder(testContext);
+  const missing = makeTemporaryFolder(testContext);
   assert.throws(() => loadWordlist(missing), { code: "WORDLIST_NOT_INSTALLED" });
 });
 
@@ -50,15 +46,8 @@ test("a WORDLIST that points at the wrong folder is an error", (testContext) => 
       process.env.WORDLIST = before;
     }
   });
-  process.env.WORDLIST = makeEmptyFolder(testContext);
+  process.env.WORDLIST = makeTemporaryFolder(testContext);
   assert.throws(() => loadWordlistIfInstalled(), /npm install wordlist-english/);
-});
-
-test("only --check is accepted, so a typo can't rewrite the page", () => {
-  assert.equal(isCheckOnly([]), false);
-  assert.equal(isCheckOnly(["--check"]), true);
-  assert.throws(() => isCheckOnly(["--chekc"]), /Unknown argument: --chekc/);
-  assert.throws(() => isCheckOnly(["--check", "extra"]), /Unknown argument: extra/);
 });
 
 test("blocklist entries must each match a word", () => {

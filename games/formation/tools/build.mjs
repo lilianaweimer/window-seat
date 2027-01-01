@@ -1,25 +1,16 @@
 /* How to run this is in the README, under "Rebuilding a game's word data". */
 import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import {
-  isCheckOnly,
-  loadWordlist,
-  parseBlocklist,
-  runWhenCalledDirectly,
-  wordsInTiers,
-} from "../../../tools/scowl.mjs";
+import { gameFiles, isCheckOnly, runWhenCalledDirectly } from "../../../tools/build-script.mjs";
+import { loadWordlist, parseBlocklist, wordsInTiers } from "../../../tools/scowl.mjs";
+import { DIALECTS, HARDEST_ANSWER_TIER } from "../../../tools/word-data-constants.mjs";
 import { buildData, readData, writeData } from "./words.mjs";
 
-const TOOLS_FOLDER = path.dirname(fileURLToPath(import.meta.url));
-const PAGE_PATH = path.join(TOOLS_FOLDER, "..", "index.html");
-const DIALECTS = ["english", "american"];
-const HARDEST_ANSWER_TIER = 35;
+const { pagePath: PAGE_PATH, blocklistPath: BLOCKLIST_PATH } = gameFiles(import.meta.url);
 const EASIEST_RARE_TIER = 40;
 const HARDEST_RARE_TIER = 60;
 
 export function buildFromScowl(wordlist) {
-  const blocklistText = fs.readFileSync(path.join(TOOLS_FOLDER, "blocklist.txt"), "utf8");
+  const blocklistText = fs.readFileSync(BLOCKLIST_PATH, "utf8");
   return buildData({
     commonWords: wordsInTiers(wordlist, { dialects: DIALECTS, maxTier: HARDEST_ANSWER_TIER }),
     rareWords: wordsInTiers(wordlist, {

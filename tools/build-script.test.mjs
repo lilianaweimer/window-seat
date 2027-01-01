@@ -1,25 +1,16 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { readData, writeData } from "../games/formation/tools/words.mjs";
 import { readLists, writeLists } from "../games/skywriting/tools/words.mjs";
-import { loadWordlistIfInstalled } from "./scowl.mjs";
+import { gameFiles, isCheckOnly } from "./build-script.mjs";
+import { REPO_ROOT } from "./word-data-constants.mjs";
+import { makeTemporaryFolder, NEEDS_WORDLIST } from "./word-data-test-helpers.mjs";
 
-const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const STACK_TRACE_INDENT = "\n    at ";
 const GAMES = ["skywriting", "formation"];
-const hasWordlist = loadWordlistIfInstalled() !== null;
-const needsWordlist = hasWordlist ? {} : { skip: "wordlist-english is not installed" };
-
-function makeScratchFolder(testContext) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "build-scripts-"));
-  testContext.after(() => fs.rmSync(folder, { recursive: true }));
-  return folder;
-}
 
 function scriptPath(repoFolder, game) {
   return path.join(repoFolder, "games", game, "tools", "build.mjs");
@@ -73,9 +64,9 @@ for (const game of GAMES) {
 
   test(
     `${game}: --check reports a stale page and leaves it alone`,
-    needsWordlist,
+    NEEDS_WORDLIST,
     (testContext) => {
-      const folder = makeScratchFolder(testContext);
+      const folder = makeTemporaryFolder(testContext);
       const { pagePath, stalePage } = copyRepoWithStalePage(folder, game);
       const check = runNode([scriptPath(folder, game), "--check"], { WORDLIST: wordlistFolder() });
       assert.equal(check.status, 1);
@@ -96,7 +87,7 @@ function wordlistFolder() {
 }
 
 test("a script run through a link still runs, and fails with a short message", (testContext) => {
-  const folder = makeScratchFolder(testContext);
+  const folder = makeTemporaryFolder(testContext);
   const linkedRepo = path.join(folder, "linked-repo");
   fs.symlinkSync(REPO_ROOT, linkedRepo, "junction");
   const run = runNode([scriptPath(linkedRepo, "skywriting"), "--check"], { WORDLIST: folder });
@@ -106,9 +97,22 @@ test("a script run through a link still runs, and fails with a short message", (
 });
 
 test("DEBUG=1 shows where a failure came from", (testContext) => {
-  const folder = makeScratchFolder(testContext);
+  const folder = makeTemporaryFolder(testContext);
   const environment = { WORDLIST: folder, DEBUG: "1" };
   const run = runNode([scriptPath(REPO_ROOT, "skywriting"), "--check"], environment);
   assert.equal(run.status, 1);
   assert.equal(run.output.includes(STACK_TRACE_INDENT), true);
+});
+
+test("only --check is accepted, so a typo can't rewrite the page", () => {
+  assert.equal(isCheckOnly([]), false);
+  assert.equal(isCheckOnly(["--check"]), true);
+  assert.throws(() => isCheckOnly(["--chekc"]), /Unknown argument: --chekc/);
+  assert.throws(() => isCheckOnly(["--check", "extra"]), /Unknown argument: extra/);
+});
+
+test("gameFiles finds the page and the blocklist from a build script's own location", () => {
+  const files = gameFiles("file:///repo/games/skywriting/tools/build.mjs");
+  assert.equal(files.pagePath, path.resolve("/repo/games/skywriting/index.html"));
+  assert.equal(files.blocklistPath, path.resolve("/repo/games/skywriting/tools/blocklist.txt"));
 });

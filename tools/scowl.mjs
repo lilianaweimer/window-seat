@@ -1,14 +1,8 @@
 /* Reads SCOWL from the wordlist-english package, which stays outside the repo. See the README. */
-import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { COMMONEST_TIER, LOWERCASE_LETTERS_ONLY, REPO_ROOT } from "./word-data-constants.mjs";
 
-const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-/* Matches "cloud", but not "Paris" or "can't". */
-export const LOWERCASE_LETTERS_ONLY = /^[a-z]+$/;
-/* SCOWL sorts words into tiers by how common they are: 10 is everyday, 70 is obscure. */
-const COMMONEST_TIER = 10;
 const NOT_INSTALLED = "WORDLIST_NOT_INSTALLED";
 
 export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
@@ -74,36 +68,5 @@ export function assertAllBlockedWordsExist(blocked, candidateWords) {
   const unknown = [...blocked].filter((word) => !candidateWords.has(word));
   if (unknown.length > 0) {
     throw new Error(`blocklist.txt has entries that match no word: ${unknown.join(", ")}`);
-  }
-}
-
-/* A typo of --check must not fall through to rewriting the page. */
-export function isCheckOnly(scriptArguments) {
-  const unknown = scriptArguments.filter((argument) => argument !== "--check");
-  if (unknown.length > 0) {
-    throw new Error(`Unknown argument: ${unknown.join(" ")}. The only option is --check.`);
-  }
-  return scriptArguments.includes("--check");
-}
-
-export function runWhenCalledDirectly(scriptUrl, main) {
-  if (!wasCalledDirectly(fileURLToPath(scriptUrl))) {
-    return;
-  }
-  try {
-    main(process.argv.slice(2));
-  } catch (error) {
-    console.error(process.env.DEBUG ? error : `${error.message} (Set DEBUG=1 for details.)`);
-    process.exitCode = 1;
-  }
-}
-
-function wasCalledDirectly(scriptPath) {
-  try {
-    /* Real paths, so running through a symlink still counts. */
-    return fs.realpathSync(process.argv[1]) === fs.realpathSync(scriptPath);
-  } catch {
-    /* Node was started without a script file, for example with -e, so this is an import. */
-    return false;
   }
 }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { loadWordlistIfInstalled, LOWERCASE_LETTERS_ONLY } from "../../../tools/scowl.mjs";
+import { LOWERCASE_LETTERS_ONLY } from "../../../tools/word-data-constants.mjs";
+import { installedWordlist, NEEDS_WORDLIST } from "../../../tools/word-data-test-helpers.mjs";
 import { buildFromScowl } from "./build.mjs";
 import {
   buildData,
@@ -106,11 +107,8 @@ test("every puzzle in index.html is seven different letters and has a full-forma
   }
 });
 
-const wordlist = loadWordlistIfInstalled();
-const skipReason = wordlist ? false : "wordlist-english is not installed (see tools/scowl.mjs)";
-
-test("a rebuild from SCOWL gives exactly the data in index.html", { skip: skipReason }, () => {
-  assert.deepEqual(buildFromScowl(wordlist), readData(PAGE));
+test("a rebuild from SCOWL gives exactly the data in index.html", NEEDS_WORDLIST, () => {
+  assert.deepEqual(buildFromScowl(installedWordlist), readData(PAGE));
 });
 
 test("a blocklist entry that matches no word is reported, not ignored", () => {
