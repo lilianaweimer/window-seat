@@ -1,0 +1,15 @@
+{
+  "name": "window-seat",
+  "private": true,
+  "description": "Developer checks for Window Seat. The site itself needs no packages.",
+  "scripts": {
+    "check": "node tools/check-changed.mjs",
+    "fix": "node tools/check-changed.mjs --fix",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "parse5": "8.1.1",
+    "prettier": "3.10.3"
+  }
+}
