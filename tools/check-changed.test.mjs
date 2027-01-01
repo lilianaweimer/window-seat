@@ -116,7 +116,7 @@ test("fixing code that does not parse reports it and leaves the text alone", asy
   assert.deepEqual(await problemsIn(broken, SERVICE_WORKER), problems);
 });
 
-test("a base branch that does not exist gives a clear error", () => {
+test("a start branch that does not exist gives a clear error", () => {
   assert.throws(
     () => changedFiles("no-such-branch"),
     (error) => error.message.startsWith('Could not find "no-such-branch" to compare against.'),

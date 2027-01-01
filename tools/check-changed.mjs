@@ -18,21 +18,21 @@ function names(output) {
   return output.split("\0").filter((name) => name !== "");
 }
 
-export function changedFiles(base, folder = root) {
+export function changedFiles(startBranch, folder = root) {
   let branchStart;
   try {
-    branchStart = git(folder, "merge-base", base, "HEAD").trim();
+    branchStart = git(folder, "merge-base", startBranch, "HEAD").trim();
   } catch {
     throw new Error(
-      `Could not find "${base}" to compare against. Run "git fetch origin main", ` +
+      `Could not find "${startBranch}" to compare against. Run "git fetch origin main", ` +
         "or set CHECK_BASE to the branch this work started from.",
     );
   }
   const changed = names(
     git(folder, "diff", "-z", "--name-only", "--diff-filter=ACMR", branchStart),
   );
-  const untracked = names(git(folder, "ls-files", "-z", "--others", "--exclude-standard"));
-  return [...new Set([...changed, ...untracked])]
+  const newFiles = names(git(folder, "ls-files", "-z", "--others", "--exclude-standard"));
+  return [...new Set([...changed, ...newFiles])]
     .filter((file) => CHECKED_EXTENSIONS.includes(extname(file)) && existsSync(join(folder, file)))
     .sort();
 }

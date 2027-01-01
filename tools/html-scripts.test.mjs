@@ -47,7 +47,7 @@ test("a tag that only starts with script is not a script block", () => {
   assert.deepEqual(kept("<script-loader></script-loader>\n<script>go();</script>"), ["go();"]);
 });
 
-test("a page with no script has nothing to lint", () => {
+test("a page with no script has nothing to check", () => {
   assert.deepEqual(scriptBlocks("<p>Hello</p>\n"), []);
 });
 

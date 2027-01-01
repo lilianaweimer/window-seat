@@ -2,7 +2,7 @@ import { parse } from "parse5";
 
 export const BYTE_ORDER_MARK = "\uFEFF";
 const KEPT_CHARACTERS = ["\r", "\n", BYTE_ORDER_MARK];
-const CLASSIC_TYPES = [
+const PLAIN_SCRIPT_TYPES = [
   "",
   "text/javascript",
   "application/javascript",
@@ -24,7 +24,7 @@ function kindOf(script) {
   if (type === "module") {
     return "module";
   }
-  return CLASSIC_TYPES.includes(type) ? "classic" : "other";
+  return PLAIN_SCRIPT_TYPES.includes(type) ? "plain" : "other";
 }
 
 // A list of nodes still to visit, not a function that calls itself, so deep pages can't overflow.

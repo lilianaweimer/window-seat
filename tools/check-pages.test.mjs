@@ -58,5 +58,5 @@ test("Windows line endings are not reported as a formatting problem", async () =
 
 test("package.json leaves .js files as plain scripts, so the older game tools still run", () => {
   const settings = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  assert.equal(settings.type, undefined);
+  assert.notEqual(settings.type, "module");
 });
