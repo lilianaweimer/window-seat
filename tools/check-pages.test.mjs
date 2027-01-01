@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { checkText } from "./check-changed.mjs";
 import { BYTE_ORDER_MARK } from "./html-scripts.mjs";
@@ -53,4 +54,9 @@ test("Windows line endings are not reported as a formatting problem", async () =
     await problemsIn("if (window.a) {\r\n  window.b();\r\n}\r\n", SERVICE_WORKER),
     [],
   );
+});
+
+test("package.json leaves .js files as plain scripts, so the older game tools still run", () => {
+  const settings = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(settings.type, undefined);
 });

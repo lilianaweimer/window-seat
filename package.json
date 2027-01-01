@@ -1,7 +1,6 @@
 {
   "name": "window-seat",
   "private": true,
-  "type": "module",
   "description": "Developer checks for Window Seat. The site itself needs no packages.",
   "scripts": {
     "check": "node tools/check-changed.mjs",
