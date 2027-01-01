@@ -1,18 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkText } from "./check-changed.mjs";
+import { GAME, SERVICE_WORKER, STYLESHEET, problemsIn } from "./check-test-helpers.mjs";
 
-const GAME = "games/example/index.html";
 const IMPORT_REFUSED = "'import' and 'export' may appear only with 'sourceType: module'";
-
-async function problemsIn(text, file = GAME) {
-  return (await checkText(text, file)).problems;
-}
 
 test("an empty file passes", async () => {
   assert.deepEqual(await problemsIn(""), []);
-  assert.deepEqual(await problemsIn("", "sw.js"), []);
-  assert.deepEqual(await problemsIn("", "games/example/style.css"), []);
+  assert.deepEqual(await problemsIn("", SERVICE_WORKER), []);
+  assert.deepEqual(await problemsIn("", STYLESHEET), []);
 });
 
 test("an import in a plain script block is reported, since the browser would refuse it", async () => {
@@ -23,7 +19,10 @@ test("an import in a plain script block is reported, since the browser would ref
 });
 
 test("an import in the service worker is reported too", async () => {
-  const problems = await problemsIn('import { start } from "./start.mjs";\nstart();\n', "sw.js");
+  const problems = await problemsIn(
+    'import { start } from "./start.mjs";\nstart();\n',
+    SERVICE_WORKER,
+  );
   assert.deepEqual(problems, [`sw.js:1:1 Parsing error: ${IMPORT_REFUSED}`]);
 });
 
@@ -49,5 +48,8 @@ test("braces are added in every script block of a page at once", async () => {
 });
 
 test("Windows line endings are not reported as a formatting problem", async () => {
-  assert.deepEqual(await problemsIn("if (window.a) {\r\n  window.b();\r\n}\r\n", "sw.js"), []);
+  assert.deepEqual(
+    await problemsIn("if (window.a) {\r\n  window.b();\r\n}\r\n", SERVICE_WORKER),
+    [],
+  );
 });

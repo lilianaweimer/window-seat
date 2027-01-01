@@ -5,8 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { changedFiles, checkText } from "./check-changed.mjs";
-
-const GAME = "games/example/index.html";
+import { GAME, SERVICE_WORKER, STYLESHEET, problemsIn } from "./check-test-helpers.mjs";
 
 function page(script) {
   return `<!doctype html>
@@ -21,10 +20,6 @@ ${script}
   </body>
 </html>
 `;
-}
-
-async function problemsIn(text, file = GAME) {
-  return (await checkText(text, file)).problems;
 }
 
 test("a clean game page passes", async () => {
@@ -56,17 +51,17 @@ test("a one-letter name inside a game page is reported on its own line", async (
 });
 
 test("a shortened name is reported", async () => {
-  const problems = await problemsIn('const btn = "play";\nconsole.log(btn);\n', "sw.js");
+  const problems = await problemsIn('const btn = "play";\nconsole.log(btn);\n', SERVICE_WORKER);
   assert.deepEqual(problems, ["sw.js:1:7 Identifier 'btn' is restricted. (id-denylist)"]);
 });
 
 test("an if without braces is reported", async () => {
-  const problems = await problemsIn("if (window.ready) window.start();\n", "sw.js");
+  const problems = await problemsIn("if (window.ready) window.start();\n", SERVICE_WORKER);
   assert.deepEqual(problems, ["sw.js:1:19 Expected { after 'if' condition. (curly)"]);
 });
 
 test("a braced body on the same line as its if is reported as unformatted", async () => {
-  const problems = await problemsIn("if (window.ready) { window.start(); }\n", "sw.js");
+  const problems = await problemsIn("if (window.ready) { window.start(); }\n", SERVICE_WORKER);
   assert.deepEqual(problems, ['sw.js is not formatted. "npm run fix" formats it.']);
 });
 
@@ -74,7 +69,7 @@ test("a line over 100 characters is reported as unformatted", async () => {
   const names = Array.from({ length: 12 }, (unused, i) => `"passenger${i}"`).join(", ");
   const problems = await problemsIn(
     `const passengers = [${names}];\nconsole.log(passengers);\n`,
-    "sw.js",
+    SERVICE_WORKER,
   );
   assert.deepEqual(problems, ['sw.js is not formatted. "npm run fix" formats it.']);
 });
@@ -85,14 +80,18 @@ test("code that does not parse is reported, not skipped", async () => {
 });
 
 test("CSS files are checked for formatting only", async () => {
-  assert.deepEqual(await problemsIn("a {\n  color: red;\n}\n", "games/example/style.css"), []);
-  assert.equal((await problemsIn("a{color:red}", "games/example/style.css")).length, 1);
+  assert.deepEqual(await problemsIn("a {\n  color: red;\n}\n", STYLESHEET), []);
+  assert.equal((await problemsIn("a{color:red}", STYLESHEET)).length, 1);
 });
 
 test("fixing adds braces and formats, and leaves names for a person", async () => {
-  const { output, problems } = await checkText("const e = 1;\nif (e) window.start();\n", "sw.js", {
-    fix: true,
-  });
+  const { output, problems } = await checkText(
+    "const e = 1;\nif (e) window.start();\n",
+    SERVICE_WORKER,
+    {
+      fix: true,
+    },
+  );
   assert.equal(output, "const e = 1;\nif (e) {\n  window.start();\n}\n");
   assert.equal(problems.length, 1);
   assert.ok(problems[0].endsWith("(id-length)"));
@@ -107,13 +106,13 @@ test("fixing a game page changes the script in place", async () => {
 
 test("fixing code that does not parse reports it and leaves the text alone", async () => {
   const broken = "const total = ;\n";
-  const { output, problems } = await checkText(broken, "sw.js", { fix: true });
+  const { output, problems } = await checkText(broken, SERVICE_WORKER, { fix: true });
   assert.equal(output, broken);
   assert.deepEqual(problems, [
     "sw.js:1:15 Parsing error: Unexpected token ;",
     "sw.js could not be formatted: Unexpected token (1:15)",
   ]);
-  assert.deepEqual(await problemsIn(broken, "sw.js"), problems);
+  assert.deepEqual(await problemsIn(broken, SERVICE_WORKER), problems);
 });
 
 test("a base branch that does not exist gives a clear error", () => {
@@ -146,9 +145,13 @@ test("a module script block can use import, and is still checked", async () => {
 });
 
 test("problems left after fixing point at lines in the fixed text", async () => {
-  const { problems } = await checkText("if (window.a) window.b();\nconst e = 1;\n", "sw.js", {
-    fix: true,
-  });
+  const { problems } = await checkText(
+    "if (window.a) window.b();\nconst e = 1;\n",
+    SERVICE_WORKER,
+    {
+      fix: true,
+    },
+  );
   assert.equal(problems.length, 1);
   assert.ok(problems[0].startsWith("sw.js:4:7 "));
 });
