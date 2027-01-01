@@ -15,6 +15,7 @@ const SHORTENED_NAMES = [
   "fn",
   "idx",
   "len",
+  "lerp",
   "msg",
   "num",
   "obj",

@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECKED_EXTENSIONS = [".html", ".js", ".mjs", ".css"];
-const LINTED_EXTENSIONS = [".html", ".js", ".mjs"];
+const ESLINT_EXTENSIONS = [".html", ".js", ".mjs"];
 
 function git(folder, ...parts) {
   const options = { cwd: folder, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
@@ -19,16 +19,18 @@ function names(output) {
 }
 
 export function changedFiles(base, folder = root) {
-  let mergeBase;
+  let branchStart;
   try {
-    mergeBase = git(folder, "merge-base", base, "HEAD").trim();
+    branchStart = git(folder, "merge-base", base, "HEAD").trim();
   } catch {
     throw new Error(
       `Could not find "${base}" to compare against. Run "git fetch origin main", ` +
         "or set CHECK_BASE to the branch this work started from.",
     );
   }
-  const changed = names(git(folder, "diff", "-z", "--name-only", "--diff-filter=ACMR", mergeBase));
+  const changed = names(
+    git(folder, "diff", "-z", "--name-only", "--diff-filter=ACMR", branchStart),
+  );
   const untracked = names(git(folder, "ls-files", "-z", "--others", "--exclude-standard"));
   return [...new Set([...changed, ...untracked])]
     .filter((file) => CHECKED_EXTENSIONS.includes(extname(file)) && existsSync(join(folder, file)))
@@ -56,7 +58,7 @@ async function formatOptions(prettier, file) {
 async function findProblems(text, file) {
   const { ESLint, prettier } = await loadTools();
   const problems = [];
-  if (LINTED_EXTENSIONS.includes(extname(file))) {
+  if (ESLINT_EXTENSIONS.includes(extname(file))) {
     const [result] = await new ESLint({ cwd: root }).lintText(text, { filePath: join(root, file) });
     for (const message of result.messages) {
       const rule = message.ruleId ? ` (${message.ruleId})` : "";
@@ -76,7 +78,7 @@ async function findProblems(text, file) {
 async function fixText(text, file) {
   const { ESLint, prettier } = await loadTools();
   let fixed = text;
-  if (LINTED_EXTENSIONS.includes(extname(file))) {
+  if (ESLINT_EXTENSIONS.includes(extname(file))) {
     const eslint = new ESLint({ cwd: root, fix: true });
     const [result] = await eslint.lintText(fixed, { filePath: join(root, file) });
     fixed = result.output ?? fixed;
