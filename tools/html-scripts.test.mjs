@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { scriptBlocks } from "./html-scripts.mjs";
+import { BYTE_ORDER_MARK, scriptBlocks } from "./html-scripts.mjs";
 
 function kept(html) {
   return scriptBlocks(html).map((block) => block.text.trim());
@@ -56,7 +56,10 @@ test("an unclosed script block is left out instead of crashing", () => {
 });
 
 test("a byte order mark at the start is kept", () => {
-  assert.equal(scriptBlocks("\uFEFF<script>go();</script>")[0].text[0], "\uFEFF");
+  assert.equal(
+    scriptBlocks(`${BYTE_ORDER_MARK}<script>go();</script>`)[0].text[0],
+    BYTE_ORDER_MARK,
+  );
 });
 
 test("an empty page and an empty script block are fine", () => {

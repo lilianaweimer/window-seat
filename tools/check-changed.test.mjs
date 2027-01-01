@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { changedFiles, checkText } from "./check-changed.mjs";
+import { BYTE_ORDER_MARK } from "./html-scripts.mjs";
 import { GAME, SERVICE_WORKER, STYLESHEET, problemsIn } from "./check-test-helpers.mjs";
 
 function page(script) {
@@ -124,7 +125,7 @@ test("a base branch that does not exist gives a clear error", () => {
 
 test("a page that starts with a byte order mark is fixed in the right place", async () => {
   const { output } = await checkText(
-    "\uFEFF" + page("      if (window.ready) window.start();"),
+    BYTE_ORDER_MARK + page("      if (window.ready) window.start();"),
     GAME,
     {
       fix: true,
@@ -132,7 +133,7 @@ test("a page that starts with a byte order mark is fixed in the right place", as
   );
   assert.equal(
     output,
-    "\uFEFF" + page("      if (window.ready) {\n        window.start();\n      }"),
+    BYTE_ORDER_MARK + page("      if (window.ready) {\n        window.start();\n      }"),
   );
 });
 

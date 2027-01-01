@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkText } from "./check-changed.mjs";
+import { BYTE_ORDER_MARK } from "./html-scripts.mjs";
 import { GAME, SERVICE_WORKER, STYLESHEET, problemsIn } from "./check-test-helpers.mjs";
 
 const IMPORT_REFUSED = "'import' and 'export' may appear only with 'sourceType: module'";
@@ -42,8 +43,8 @@ test("strict mode in one script block does not carry into the next", async () =>
 test("braces are added in every script block of a page at once", async () => {
   const page = "<script>\n  if (window.a) window.b();\n</script>\n";
   const fixed = "<script>\n  if (window.a) {\n    window.b();\n  }\n</script>\n";
-  const { output, problems } = await checkText("\uFEFF" + page + page, GAME, { fix: true });
-  assert.equal(output, "\uFEFF" + fixed + fixed);
+  const { output, problems } = await checkText(BYTE_ORDER_MARK + page + page, GAME, { fix: true });
+  assert.equal(output, BYTE_ORDER_MARK + fixed + fixed);
   assert.deepEqual(problems, []);
 });
 

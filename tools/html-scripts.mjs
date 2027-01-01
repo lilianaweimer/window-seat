@@ -1,6 +1,7 @@
 import { parse } from "parse5";
 
-const KEPT_CHARACTERS = ["\r", "\n", "\uFEFF"];
+export const BYTE_ORDER_MARK = "\uFEFF";
+const KEPT_CHARACTERS = ["\r", "\n", BYTE_ORDER_MARK];
 const CLASSIC_TYPES = [
   "",
   "text/javascript",
