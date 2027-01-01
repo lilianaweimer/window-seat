@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { loadWordlist, loadWordlistIfInstalled, wordsInTiers } from "./scowl.mjs";
+import { makeTemporaryFolder } from "./temporary-folder-test-helpers.mjs";
+import { WORDLIST_NOT_INSTALLED, WORDLIST_PACKAGE } from "./word-data-constants.mjs";
+
+const FAKE_WORDLIST = {
+  "english/10": ["cloud", "sky"],
+  "english/35": ["nimbus", "Paris", "can't"],
+  "english/70": ["virga"],
+  "english/american/10": ["airplane"],
+  "english/british/10": ["aeroplane"],
+  english: ["cloud", "sky", "nimbus", "virga", "everything"],
+};
+
+test("loadWordlist says how to install the package when it is missing", (testContext) => {
+  assert.throws(() => loadWordlist(makeTemporaryFolder(testContext)), {
+    code: WORDLIST_NOT_INSTALLED,
+  });
+});
+
+test("a package that is installed but broken is not mistaken for a missing one", (testContext) => {
+  const folder = makeTemporaryFolder(testContext);
+  const packageFolder = path.join(folder, "node_modules", WORDLIST_PACKAGE);
+  fs.mkdirSync(packageFolder, { recursive: true });
+  fs.writeFileSync(path.join(packageFolder, "index.js"), 'require("a-missing-dependency");');
+  assert.throws(() => loadWordlist(folder), { code: "MODULE_NOT_FOUND" });
+  const missing = makeTemporaryFolder(testContext);
+  assert.throws(() => loadWordlist(missing), { code: WORDLIST_NOT_INSTALLED });
+});
+
+test("a WORDLIST that points at the wrong folder is an error", (testContext) => {
+  const before = process.env.WORDLIST;
+  testContext.after(() => {
+    if (before === undefined) {
+      delete process.env.WORDLIST;
+    } else {
+      process.env.WORDLIST = before;
+    }
+  });
+  process.env.WORDLIST = makeTemporaryFolder(testContext);
+  assert.throws(() => loadWordlistIfInstalled(), { code: WORDLIST_NOT_INSTALLED });
+});
+
+test("wordsInTiers keeps only the asked dialects and tiers", () => {
+  const words = wordsInTiers(FAKE_WORDLIST, { dialects: ["english", "american"], maxTier: 35 });
+  assert.deepEqual([...words].sort(), ["airplane", "cloud", "nimbus", "sky"]);
+});
+
+test("wordsInTiers leaves out names and words with punctuation", () => {
+  const words = wordsInTiers(FAKE_WORDLIST, { dialects: ["english"], maxTier: 35 });
+  assert.equal(words.has("Paris"), false);
+  assert.equal(words.has("can't"), false);
+});
+
+test("wordsInTiers can start above the commonest tier", () => {
+  const words = wordsInTiers(FAKE_WORDLIST, { dialects: ["english"], minTier: 35, maxTier: 70 });
+  assert.deepEqual([...words].sort(), ["nimbus", "virga"]);
+});
+
+test("wordsInTiers ignores the untiered lists, so a word's tier is never lost", () => {
+  const words = wordsInTiers(FAKE_WORDLIST, { dialects: ["english"], maxTier: 70 });
+  assert.equal(words.has("everything"), false);
+});
+
+test("wordsInTiers fails loudly when nothing matches", () => {
+  assert.throws(
+    () => wordsInTiers(FAKE_WORDLIST, { dialects: ["klingon"], maxTier: 70 }),
+    /No words/,
+  );
+  assert.throws(() => wordsInTiers({}, { dialects: ["english"], maxTier: 70 }), /No words/);
+});

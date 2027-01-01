@@ -69,6 +69,24 @@ Everything for a game lives in its own folder, so two games being added at the s
 - **Updraft** (`games/updraft/`): Slide and merge matching tiles to climb as high as you can.
 <!-- games:end -->
 
+## Rebuilding a game's word data
+
+Skywriting and Formation keep their word lists inside their `index.html`. The lists are built from the SCOWL word lists by a script in each game's `tools/` folder, and only need rebuilding to change which words a game accepts. The scripts read SCOWL from the `wordlist-english` package, which is not part of this repo. Install it in any folder outside the repo, then point `WORDLIST` at that folder. The version is pinned because another version may hold different words. In a bash or zsh terminal, from the repo folder:
+
+```
+(mkdir ~/wordlist && cd ~/wordlist && npm install wordlist-english@1.2.1)
+WORDLIST=~/wordlist node games/skywriting/tools/build.mjs --check
+WORDLIST=~/wordlist node games/formation/tools/build.mjs --check
+```
+
+With `--check` a script only says whether `index.html` is up to date. Without it, the script rewrites the word data in `index.html`. The rules for which words count are in `games/<slug>/tools/words.mjs`.
+
+To stop a game using a word, add it to `games/<slug>/tools/blocklist.txt`, in lowercase, and run the script. In Skywriting a blocked word is never the answer but is still accepted as a guess. In Formation a blocked word is removed completely. A blocklist entry that matches no word stops the script with a message, since it is probably a typo.
+
+Both games pick the daily puzzle by its position in the list, so a rebuild that adds or removes an answer or a puzzle can change today's puzzle and upset a game in progress.
+
+`WORDLIST=~/wordlist node --test` runs the tests for these tools (Node 22 or newer). Without `WORDLIST`, the tests that need SCOWL are skipped and the rest still run. If a script fails in a way its message doesn't explain, run it again with `DEBUG=1` in front to see where.
+
 ## Running it locally
 
 Serve the folder with any static server, for example `python3 -m http.server`, and open it. Offline saving needs `http://localhost` or HTTPS; it does not work from a `file://` path.
