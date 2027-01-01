@@ -11,6 +11,18 @@ export function gameFiles(scriptUrl) {
   };
 }
 
+export function checkOrRewritePage({ pagePath, page, newPage, summary, checkOnly }) {
+  if (newPage === page) {
+    console.log(`${summary}. index.html is already up to date.`);
+  } else if (checkOnly) {
+    console.error(`${summary}. index.html has different data. Run without --check to rewrite.`);
+    process.exitCode = 1;
+  } else {
+    fs.writeFileSync(pagePath, newPage);
+    console.log(`${summary}. Updated index.html.`);
+  }
+}
+
 /* A typo of --check must not fall through to rewriting the page. */
 export function isCheckOnly(scriptArguments) {
   const unknown = scriptArguments.filter((argument) => argument !== "--check");

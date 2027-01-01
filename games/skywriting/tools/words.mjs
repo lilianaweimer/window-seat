@@ -1,5 +1,5 @@
 import { readBetween, writeBetween } from "../../../tools/page-line.mjs";
-import { assertAllBlockedWordsExist } from "../../../tools/scowl.mjs";
+import { assertAllBlockedWordsExist } from "../../../tools/blocklist.mjs";
 import { LOWERCASE_LETTERS_ONLY } from "../../../tools/word-data-constants.mjs";
 
 export const WORD_LENGTH = 5;

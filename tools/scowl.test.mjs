@@ -2,14 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import {
-  assertAllBlockedWordsExist,
-  loadWordlist,
-  loadWordlistIfInstalled,
-  parseBlocklist,
-  wordsInTiers,
-} from "./scowl.mjs";
-import { makeTemporaryFolder } from "./word-data-test-helpers.mjs";
+import { loadWordlist, loadWordlistIfInstalled, wordsInTiers } from "./scowl.mjs";
+import { makeTemporaryFolder } from "./temporary-folder-test-helpers.mjs";
+import { WORDLIST_NOT_INSTALLED, WORDLIST_PACKAGE } from "./word-data-constants.mjs";
 
 const FAKE_WORDLIST = {
   "english/10": ["cloud", "sky"],
@@ -29,12 +24,12 @@ test("loadWordlist says how to install the package when it is missing", (testCon
 
 test("a package that is installed but broken is not mistaken for a missing one", (testContext) => {
   const folder = makeTemporaryFolder(testContext);
-  const packageFolder = path.join(folder, "node_modules", "wordlist-english");
+  const packageFolder = path.join(folder, "node_modules", WORDLIST_PACKAGE);
   fs.mkdirSync(packageFolder, { recursive: true });
   fs.writeFileSync(path.join(packageFolder, "index.js"), 'require("a-missing-dependency");');
   assert.throws(() => loadWordlist(folder), { code: "MODULE_NOT_FOUND" });
   const missing = makeTemporaryFolder(testContext);
-  assert.throws(() => loadWordlist(missing), { code: "WORDLIST_NOT_INSTALLED" });
+  assert.throws(() => loadWordlist(missing), { code: WORDLIST_NOT_INSTALLED });
 });
 
 test("a WORDLIST that points at the wrong folder is an error", (testContext) => {
@@ -48,16 +43,6 @@ test("a WORDLIST that points at the wrong folder is an error", (testContext) => 
   });
   process.env.WORDLIST = makeTemporaryFolder(testContext);
   assert.throws(() => loadWordlistIfInstalled(), /npm install wordlist-english/);
-});
-
-test("blocklist entries must each match a word", () => {
-  const words = new Set(["storm", "squall"]);
-  assert.doesNotThrow(() => assertAllBlockedWordsExist(new Set(), words));
-  assert.doesNotThrow(() => assertAllBlockedWordsExist(new Set(["storm"]), words));
-  assert.throws(
-    () => assertAllBlockedWordsExist(new Set(["strom", "Squall"]), words),
-    /strom, Squall/,
-  );
 });
 
 test("wordsInTiers keeps only the asked dialects and tiers", () => {
@@ -87,13 +72,4 @@ test("wordsInTiers fails loudly when nothing matches", () => {
     /No words/,
   );
   assert.throws(() => wordsInTiers({}, { dialects: ["english"], maxTier: 70 }), /No words/);
-});
-
-test("parseBlocklist skips comments, blank lines, and stray spaces", () => {
-  const blocked = parseBlocklist("# never the answer\n\n  storm \r\nsquall\n");
-  assert.deepEqual([...blocked], ["storm", "squall"]);
-});
-
-test("parseBlocklist gives an empty set for an empty file", () => {
-  assert.equal(parseBlocklist("").size, 0);
 });

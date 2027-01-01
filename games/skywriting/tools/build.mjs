@@ -1,9 +1,15 @@
 /* How to run this is in the README, under "Rebuilding a game's word data". */
 import fs from "node:fs";
-import { gameFiles, isCheckOnly, runWhenCalledDirectly } from "../../../tools/build-script.mjs";
-import { loadWordlist, parseBlocklist, wordsInTiers } from "../../../tools/scowl.mjs";
+import { parseBlocklist } from "../../../tools/blocklist.mjs";
+import {
+  checkOrRewritePage,
+  gameFiles,
+  isCheckOnly,
+  runWhenCalledDirectly,
+} from "../../../tools/build-script.mjs";
+import { loadWordlist, wordsInTiers } from "../../../tools/scowl.mjs";
 import { DIALECTS, HARDEST_ANSWER_TIER } from "../../../tools/word-data-constants.mjs";
-import { buildLists, readLists, writeLists } from "./words.mjs";
+import { buildLists, writeLists } from "./words.mjs";
 
 const { pagePath: PAGE_PATH, blocklistPath: BLOCKLIST_PATH } = gameFiles(import.meta.url);
 const HARDEST_GUESS_TIER = 70;
@@ -21,21 +27,9 @@ function main(scriptArguments) {
   const checkOnly = isCheckOnly(scriptArguments);
   const lists = buildFromScowl(loadWordlist());
   const page = fs.readFileSync(PAGE_PATH, "utf8");
-  const current = readLists(page);
   const summary = `${lists.answers.length} answers, ${lists.extras.length} extra guesses`;
-  const isUpToDate =
-    current.answers.join() === lists.answers.join() &&
-    current.extras.join() === lists.extras.join();
-
-  if (isUpToDate) {
-    console.log(`${summary}. index.html is already up to date.`);
-  } else if (checkOnly) {
-    console.error(`${summary}. index.html has different lists. Run without --check to rewrite.`);
-    process.exitCode = 1;
-  } else {
-    fs.writeFileSync(PAGE_PATH, writeLists(page, lists));
-    console.log(`${summary}. Updated index.html.`);
-  }
+  const newPage = writeLists(page, lists);
+  checkOrRewritePage({ pagePath: PAGE_PATH, page, newPage, summary, checkOnly });
 }
 
 runWhenCalledDirectly(import.meta.url, main);

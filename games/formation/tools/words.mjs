@@ -1,5 +1,5 @@
 import { readBetween, writeBetween } from "../../../tools/page-line.mjs";
-import { assertAllBlockedWordsExist } from "../../../tools/scowl.mjs";
+import { assertAllBlockedWordsExist } from "../../../tools/blocklist.mjs";
 
 export const PUZZLE_LETTERS = 7;
 export const SHORTEST_WORD = 4;

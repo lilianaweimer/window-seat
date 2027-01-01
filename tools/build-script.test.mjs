@@ -3,11 +3,14 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { readData, writeData } from "../games/formation/tools/words.mjs";
 import { readLists, writeLists } from "../games/skywriting/tools/words.mjs";
 import { gameFiles, isCheckOnly } from "./build-script.mjs";
+import { wordlistFolder } from "./scowl.mjs";
 import { REPO_ROOT } from "./word-data-constants.mjs";
-import { makeTemporaryFolder, NEEDS_WORDLIST } from "./word-data-test-helpers.mjs";
+import { makeTemporaryFolder } from "./temporary-folder-test-helpers.mjs";
+import { NEEDS_WORDLIST } from "./wordlist-test-helpers.mjs";
 
 const STACK_TRACE_INDENT = "\n    at ";
 const GAMES = ["skywriting", "formation"];
@@ -39,7 +42,7 @@ function copyRepoWithStalePage(folder, game) {
   fs.cpSync(path.join(REPO_ROOT, "tools"), path.join(folder, "tools"), { recursive: true });
   const gameFolder = path.join(folder, "games", game);
   fs.cpSync(path.join(REPO_ROOT, "games", game), gameFolder, { recursive: true });
-  const pagePath = path.join(gameFolder, "index.html");
+  const { pagePath } = gameFiles(pathToFileURL(scriptPath(folder, game)).href);
   const stalePage = STALE_PAGE_MAKERS[game](fs.readFileSync(pagePath, "utf8"));
   fs.writeFileSync(pagePath, stalePage);
   return { pagePath, stalePage };
@@ -75,15 +78,11 @@ for (const game of GAMES) {
 
       const rebuild = runNode([scriptPath(folder, game)], { WORDLIST: wordlistFolder() });
       assert.equal(rebuild.status, 0);
-      const original = fs.readFileSync(path.join(REPO_ROOT, "games", game, "index.html"), "utf8");
+      const originalPath = gameFiles(pathToFileURL(scriptPath(REPO_ROOT, game)).href).pagePath;
+      const original = fs.readFileSync(originalPath, "utf8");
       assert.equal(fs.readFileSync(pagePath, "utf8"), original);
     },
   );
-}
-
-/* The scratch copy has no package of its own, so point it at the one this run found. */
-function wordlistFolder() {
-  return path.resolve(process.env.WORDLIST || REPO_ROOT);
 }
 
 test("a script run through a link still runs, and fails with a short message", (testContext) => {
@@ -112,7 +111,8 @@ test("only --check is accepted, so a typo can't rewrite the page", () => {
 });
 
 test("gameFiles finds the page and the blocklist from a build script's own location", () => {
-  const files = gameFiles("file:///repo/games/skywriting/tools/build.mjs");
-  assert.equal(files.pagePath, path.resolve("/repo/games/skywriting/index.html"));
-  assert.equal(files.blocklistPath, path.resolve("/repo/games/skywriting/tools/blocklist.txt"));
+  const gameFolder = path.resolve("/repo/games/skywriting");
+  const files = gameFiles(pathToFileURL(path.join(gameFolder, "tools", "build.mjs")).href);
+  assert.equal(files.pagePath, path.join(gameFolder, "index.html"));
+  assert.equal(files.blocklistPath, path.join(gameFolder, "tools", "blocklist.txt"));
 });

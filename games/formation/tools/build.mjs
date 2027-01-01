@@ -1,9 +1,15 @@
 /* How to run this is in the README, under "Rebuilding a game's word data". */
 import fs from "node:fs";
-import { gameFiles, isCheckOnly, runWhenCalledDirectly } from "../../../tools/build-script.mjs";
-import { loadWordlist, parseBlocklist, wordsInTiers } from "../../../tools/scowl.mjs";
+import { parseBlocklist } from "../../../tools/blocklist.mjs";
+import {
+  checkOrRewritePage,
+  gameFiles,
+  isCheckOnly,
+  runWhenCalledDirectly,
+} from "../../../tools/build-script.mjs";
+import { loadWordlist, wordsInTiers } from "../../../tools/scowl.mjs";
 import { DIALECTS, HARDEST_ANSWER_TIER } from "../../../tools/word-data-constants.mjs";
-import { buildData, readData, writeData } from "./words.mjs";
+import { buildData, writeData } from "./words.mjs";
 
 const { pagePath: PAGE_PATH, blocklistPath: BLOCKLIST_PATH } = gameFiles(import.meta.url);
 const EASIEST_RARE_TIER = 40;
@@ -31,15 +37,8 @@ function main(scriptArguments) {
     `${countWords(data.c)} answers, ${countWords(data.x)} rare words, ` +
     `${countWords(data.p)} puzzles`;
 
-  if (JSON.stringify(readData(page)) === JSON.stringify(data)) {
-    console.log(`${summary}. index.html is already up to date.`);
-  } else if (checkOnly) {
-    console.error(`${summary}. index.html has different data. Run without --check to rewrite.`);
-    process.exitCode = 1;
-  } else {
-    fs.writeFileSync(PAGE_PATH, writeData(page, data));
-    console.log(`${summary}. Updated index.html.`);
-  }
+  const newPage = writeData(page, data);
+  checkOrRewritePage({ pagePath: PAGE_PATH, page, newPage, summary, checkOnly });
 }
 
 runWhenCalledDirectly(import.meta.url, main);

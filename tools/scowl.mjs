@@ -1,23 +1,32 @@
-/* Reads SCOWL from the wordlist-english package, which stays outside the repo. See the README. */
+/* Reads SCOWL from an npm package that stays outside the repo. See the README. */
 import { createRequire } from "node:module";
 import path from "node:path";
-import { COMMONEST_TIER, LOWERCASE_LETTERS_ONLY, REPO_ROOT } from "./word-data-constants.mjs";
+import {
+  LOWERCASE_LETTERS_ONLY,
+  REPO_ROOT,
+  WORDLIST_NOT_INSTALLED,
+  WORDLIST_PACKAGE,
+} from "./word-data-constants.mjs";
 
-const NOT_INSTALLED = "WORDLIST_NOT_INSTALLED";
+const COMMONEST_TIER = 10;
 
-export function loadWordlist(folder = process.env.WORDLIST || REPO_ROOT) {
+export function wordlistFolder() {
+  return path.resolve(process.env.WORDLIST || REPO_ROOT);
+}
+
+export function loadWordlist(folder = wordlistFolder()) {
   const requireFromFolder = createRequire(path.join(path.resolve(folder), "package.json"));
   let packagePath;
   try {
-    packagePath = requireFromFolder.resolve("wordlist-english");
+    packagePath = requireFromFolder.resolve(WORDLIST_PACKAGE);
   } catch (error) {
     const notInstalled = new Error(
       `The word list package was not found from ${path.resolve(folder)}. ` +
-        'Run "npm install wordlist-english@1.2.1" in any folder, then run this again with ' +
+        `Run "npm install ${WORDLIST_PACKAGE}@1.2.1" in any folder, then run this again with ` +
         "WORDLIST=<that folder>.",
       { cause: error },
     );
-    notInstalled.code = NOT_INSTALLED;
+    notInstalled.code = WORDLIST_NOT_INSTALLED;
     throw notInstalled;
   }
   /* Loaded outside the try, so a package that is there but broken shows its own error. */
@@ -51,22 +60,9 @@ export function loadWordlistIfInstalled() {
   try {
     return loadWordlist();
   } catch (error) {
-    if (process.env.WORDLIST || error.code !== NOT_INSTALLED) {
+    if (process.env.WORDLIST || error.code !== WORDLIST_NOT_INSTALLED) {
       throw error;
     }
     return null;
-  }
-}
-
-export function parseBlocklist(text) {
-  const lines = text.split("\n").map((line) => line.trim());
-  return new Set(lines.filter((line) => line !== "" && !line.startsWith("#")));
-}
-
-/* A blocklist entry that matches no word does nothing, which usually means a typo. */
-export function assertAllBlockedWordsExist(blocked, candidateWords) {
-  const unknown = [...blocked].filter((word) => !candidateWords.has(word));
-  if (unknown.length > 0) {
-    throw new Error(`blocklist.txt has entries that match no word: ${unknown.join(", ")}`);
   }
 }

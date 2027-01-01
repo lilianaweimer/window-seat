@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
+import { gameFiles } from "../../../tools/build-script.mjs";
 import { LOWERCASE_LETTERS_ONLY } from "../../../tools/word-data-constants.mjs";
-import { installedWordlist, NEEDS_WORDLIST } from "../../../tools/word-data-test-helpers.mjs";
+import { installedWordlist, NEEDS_WORDLIST } from "../../../tools/wordlist-test-helpers.mjs";
 import { buildFromScowl } from "./build.mjs";
 import {
   buildData,
@@ -15,7 +16,7 @@ import {
   writeData,
 } from "./words.mjs";
 
-const PAGE = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const PAGE = fs.readFileSync(gameFiles(import.meta.url).pagePath, "utf8");
 const TINY_PAGE = '<script>\nvar DATA = {"c":"able","x":"","p":""};\nvar KEY = "k";\n</script>';
 const FULL_FORMATION = "abcdefg";
 
