@@ -37,7 +37,7 @@ export function buildPuzzles(answers) {
   for (const puzzleLetters of fullLetterSets) {
     const answerCountByLead = countAnswersByLead(puzzleLetters, wordCountByLetters);
     for (const lead of puzzleLetters) {
-      const answerCount = answerCountByLead.get(lead) || 0;
+      const answerCount = answerCountByLead.get(lead);
       if (answerCount >= FEWEST_ANSWERS && answerCount <= MOST_ANSWERS) {
         /* Lead letter first, then the other six. */
         puzzles.push(lead + puzzleLetters.replace(lead, ""));

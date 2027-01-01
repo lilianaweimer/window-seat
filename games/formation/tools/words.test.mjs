@@ -43,6 +43,16 @@ test("buildPuzzles gives nothing when no word uses seven different letters", () 
   assert.deepEqual(buildPuzzles(["able", "cable", "fable"]), []);
 });
 
+test("a word with a letter from outside the puzzle is not counted as an answer", () => {
+  const oneShort = answersUsingLeadA(FEWEST_ANSWERS - 1);
+  assert.deepEqual(buildPuzzles([...oneShort, "abha"].sort()), []);
+});
+
+test("a puzzle's letters are put in alphabet order, however its word spells them", () => {
+  const answers = answersUsingLeadA(FEWEST_ANSWERS).filter((word) => word !== FULL_FORMATION);
+  assert.deepEqual(buildPuzzles([...answers, "gfedcba"].sort()), ["abcdefg", "bacdefg"]);
+});
+
 test("a lead letter is offered at exactly the fewest answers and not one below", () => {
   assert.deepEqual(buildPuzzles(answersUsingLeadA(FEWEST_ANSWERS - 1)), []);
   const puzzles = buildPuzzles(answersUsingLeadA(FEWEST_ANSWERS));
